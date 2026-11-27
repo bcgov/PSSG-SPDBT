@@ -1,6 +1,6 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse;
+using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Resource.Repository.Biz
 {
@@ -8,117 +8,208 @@ namespace Spd.Resource.Repository.Biz
     {
         public Mappings()
         {
-            _ = CreateMap<Biz, account>()
-            .ForMember(d => d.accountid, opt => opt.MapFrom(s => s.Id))
-            .ForMember(d => d.emailaddress1, opt => opt.MapFrom(s => s.Email))
-            .ForMember(d => d.telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
-            .ForMember(d => d.name, opt => opt.MapFrom(s => s.BizName))
-            .ForMember(d => d.spd_orgguid, opt => opt.MapFrom(s => s.BizGuid))
-            .ForMember(d => d.spd_organizationlegalname, opt => opt.MapFrom(s => s.BizLegalName))
-            .ForMember(d => d.address1_city, opt => opt.MapFrom(s => s.MailingAddress.City))
-            .ForMember(d => d.address1_country, opt => opt.MapFrom(s => s.MailingAddress.Country))
-            .ForMember(d => d.address1_postalcode, opt => opt.MapFrom(s => s.MailingAddress.PostalCode))
-            .ForMember(d => d.address1_stateorprovince, opt => opt.MapFrom(s => s.MailingAddress.Province))
-            .ForMember(d => d.address1_line1, opt => opt.MapFrom(s => s.MailingAddress.AddressLine1))
-            .ForMember(d => d.address1_line2, opt => opt.MapFrom(s => s.MailingAddress.AddressLine2))
-            .ForMember(d => d.spd_bcbusinessaddresscity, opt => opt.MapFrom(s => s.BCBusinessAddress.City))
-            .ForMember(d => d.spd_bcbusinessaddresscountry, opt => opt.MapFrom(s => s.BCBusinessAddress.Country))
-            .ForMember(d => d.spd_bcbusinessaddresspostalcode, opt => opt.MapFrom(s => s.BCBusinessAddress.PostalCode))
-            .ForMember(d => d.spd_bcbusinessaddressprovince, opt => opt.MapFrom(s => s.BCBusinessAddress.Province))
-            .ForMember(d => d.spd_bcbusinessaddressline1, opt => opt.MapFrom(s => s.BCBusinessAddress.AddressLine1))
-            .ForMember(d => d.spd_bcbusinessaddressline2, opt => opt.MapFrom(s => s.BCBusinessAddress.AddressLine2))
-            .ForMember(d => d.address2_city, opt => opt.MapFrom(s => s.BusinessAddress.City))
-            .ForMember(d => d.address2_country, opt => opt.MapFrom(s => s.BusinessAddress.Country))
-            .ForMember(d => d.address2_postalcode, opt => opt.MapFrom(s => s.BusinessAddress.PostalCode))
-            .ForMember(d => d.address2_stateorprovince, opt => opt.MapFrom(s => s.BusinessAddress.Province))
-            .ForMember(d => d.address2_line1, opt => opt.MapFrom(s => s.BusinessAddress.AddressLine1))
-            .ForMember(d => d.address2_line2, opt => opt.MapFrom(s => s.BusinessAddress.AddressLine2))
-            .ForMember(d => d.spd_businessmanagerfirstname, opt => opt.MapFrom(s => s.BizManagerContactInfo.GivenName))
-            .ForMember(d => d.spd_businessmanagersurname, opt => opt.MapFrom(s => s.BizManagerContactInfo.Surname))
-            .ForMember(d => d.spd_businessmanagermiddlename1, opt => opt.MapFrom(s => s.BizManagerContactInfo.MiddleName1))
-            .ForMember(d => d.spd_businessmanagermiddlename2, opt => opt.MapFrom(s => s.BizManagerContactInfo.MiddleName2))
-            .ForMember(d => d.spd_businessmanageremail, opt => opt.MapFrom(s => s.BizManagerContactInfo.EmailAddress))
-            .ForMember(d => d.spd_businessmanagerphone, opt => opt.MapFrom(s => s.BizManagerContactInfo.PhoneNumber))
-            .ReverseMap();
+            CreateMap<Biz, Account>()
+                .ForMember(d => d.AccountId, opt => opt.MapFrom(s => s.Id))
+                .ForMember(d => d.EmailAddress1, opt => opt.MapFrom(s => s.Email))
+                .ForMember(d => d.Telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
+                .ForMember(d => d.Name, opt => opt.MapFrom(s => s.BizName))
+                .ForMember(d => d.Spd_OrgGuid, opt => opt.MapFrom(s =>
+                    s.BizGuid.HasValue ? s.BizGuid.Value.ToString() : null))
+                .ForMember(d => d.Spd_OrganizationLegalName, opt => opt.MapFrom(s => s.BizLegalName))
+                .ForMember(d => d.Address1_City, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.City))
+                .ForMember(d => d.Address1_Country, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.Country))
+                .ForMember(d => d.Address1_PostalCode, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.PostalCode))
+                .ForMember(d => d.Address1_StateOrProvince, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.Province))
+                .ForMember(d => d.Address1_Line1, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.AddressLine1))
+                .ForMember(d => d.Address1_Line2, opt => opt.MapFrom(s =>
+                    s.MailingAddress == null ? null : s.MailingAddress.AddressLine2))
+                .ForMember(d => d.Spd_BcBusinessAddressCity, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.City))
+                .ForMember(d => d.Spd_BcBusinessAddressCountry, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.Country))
+                .ForMember(d => d.Spd_BcBusinessAddressPostalCode, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.PostalCode))
+                .ForMember(d => d.Spd_BcBusinessAddressProvince, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.Province))
+                .ForMember(d => d.Spd_BcBusinessAddressLine1, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.AddressLine1))
+                .ForMember(d => d.Spd_BcBusinessAddressLine2, opt => opt.MapFrom(s =>
+                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.AddressLine2))
+                .ForMember(d => d.Address2_City, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.City))
+                .ForMember(d => d.Address2_Country, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.Country))
+                .ForMember(d => d.Address2_PostalCode, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.PostalCode))
+                .ForMember(d => d.Address2_StateOrProvince, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.Province))
+                .ForMember(d => d.Address2_Line1, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.AddressLine1))
+                .ForMember(d => d.Address2_Line2, opt => opt.MapFrom(s =>
+                    s.BusinessAddress == null ? null : s.BusinessAddress.AddressLine2))
+                .ForMember(d => d.Spd_BusinessManagerFirstName, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.GivenName))
+                .ForMember(d => d.Spd_BusinessManagerSurname, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.Surname))
+                .ForMember(d => d.Spd_BusinessManagerMiddleName1, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.MiddleName1))
+                .ForMember(d => d.Spd_BusinessManagerMiddleName2, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.MiddleName2))
+                .ForMember(d => d.Spd_BusinessmanAgeRemail, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.EmailAddress))
+                .ForMember(d => d.Spd_BusinessManagerPhone, opt => opt.MapFrom(s =>
+                    s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.PhoneNumber));
 
-            _ = CreateMap<account, BizResult>()
-            .IncludeBase<account, Biz>()
-            .ForMember(d => d.BizName, opt => opt.MapFrom(s => s.name))
-            .ForMember(d => d.BizLegalName, opt => opt.MapFrom(s => s.spd_organizationlegalname))
-            .ForMember(d => d.MaxContacts, opt => opt.MapFrom(s => s.spd_maximumnumberofcontacts + s.spd_noofprimaryauthorizedcontacts))
-            .ForMember(d => d.ParentBizId, opt => opt.MapFrom(s => s._parentaccountid_value))
-            .ForMember(d => d.MaxPrimaryContacts, opt => opt.MapFrom(s => s.spd_noofprimaryauthorizedcontacts))
-            .ForMember(d => d.ServiceTypes, opt => opt.MapFrom(s => GetServiceTypeEnums(s.spd_account_spd_servicetype)))
-            .ForMember(d => d.AccessCode, opt => opt.MapFrom(s => s.spd_accesscode))
-            .ForMember(d => d.BizType, opt => opt.MapFrom(s => SharedMappingFuncs.GetBizTypeEnum(s.spd_licensingbusinesstype)))
-            .ForMember(d => d.SoleProprietorSwlContactInfo, opt => opt.Ignore())
-            .ForMember(d => d.BranchAddresses, opt => opt.MapFrom((s, d, dm, context) => GetBranchAddrs(s, context)));
+            CreateMap<Account, Biz>()
+                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.AccountId ?? Guid.Empty))
+                .ForMember(d => d.Email, opt => opt.MapFrom(s => s.EmailAddress1))
+                .ForMember(d => d.PhoneNumber, opt => opt.MapFrom(s => s.Telephone1))
+                .ForMember(d => d.BizName, opt => opt.MapFrom(s => s.Name))
+                .ForMember(d => d.BizLegalName, opt => opt.MapFrom(s => s.Spd_OrganizationLegalName))
+                .ForMember(d => d.BizGuid, opt => opt.MapFrom(s => ParseGuid(s.Spd_OrgGuid)))
+                .ForMember(d => d.MailingAddress, opt => opt.MapFrom(s => GetMailingAddress(s)))
+                .ForMember(d => d.BusinessAddress, opt => opt.MapFrom(s => GetBusinessAddress(s)))
+                .ForMember(d => d.BCBusinessAddress, opt => opt.MapFrom(s => GetBCBusinessAddress(s)))
+                .ForMember(d => d.BizManagerContactInfo, opt => opt.MapFrom(s => GetBizManagerContactInfo(s)));
 
-            CreateMap<UpdateBizCmd, account>()
-            .IncludeBase<Biz, account>()
-            .ForMember(d => d.spd_licensingbusinesstype, opt => opt.MapFrom(s => SharedMappingFuncs.GetBizTypeOptionSet(s.BizType)))
-            .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
+            CreateMap<Account, BizResult>()
+                .IncludeBase<Account, Biz>()
+                .ForMember(d => d.MaxContacts, opt => opt.MapFrom(s =>
+                    s.Spd_MaximumNumberOfContacts.HasValue && s.Spd_NoOfPrimaryAuthorizedContacts.HasValue
+                        ? s.Spd_MaximumNumberOfContacts.Value + s.Spd_NoOfPrimaryAuthorizedContacts.Value
+                        : 0))
+                .ForMember(d => d.ParentBizId, opt => opt.MapFrom(s =>
+                    s.ParentAccountId == null ? (Guid?)null : s.ParentAccountId.Id))
+                .ForMember(d => d.MaxPrimaryContacts, opt => opt.MapFrom(s =>
+                    s.Spd_NoOfPrimaryAuthorizedContacts ?? 0))
+                .ForMember(d => d.ServiceTypes, opt => opt.MapFrom(s =>
+                    GetServiceTypeEnums(s.Spd_Account_Spd_ServiceType)))
+                .ForMember(d => d.AccessCode, opt => opt.MapFrom(s => s.Spd_AccessCode))
+                .ForMember(d => d.BizType, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetBizTypeEnum((int?)s.Spd_LicensingBusinessType)))
+                .ForMember(d => d.SoleProprietorSwlContactInfo, opt => opt.Ignore())
+                .ForMember(d => d.BranchAddresses, opt => opt.Ignore())
+                .AfterMap((s, d, context) => d.BranchAddresses = GetBranchAddrs(s, context));
 
-            CreateMap<CreateBizCmd, account>()
-            .IncludeBase<Biz, account>()
-            .ForMember(d => d.accountid, opt => opt.MapFrom(s => Guid.NewGuid()))
-            .ForMember(d => d.spd_licensingbusinesstype, opt => opt.MapFrom(s => SharedMappingFuncs.GetBizTypeOptionSet(s.BizType)));
+            CreateMap<UpdateBizCmd, Account>()
+                .IncludeBase<Biz, Account>()
+                .ForMember(d => d.Spd_LicensingBusinessType, opt => opt.MapFrom(s => GetBusinessType(s.BizType)))
+                .ForAllMembers(opts => opts.Condition((_, _, srcMember) => srcMember != null));
 
-            CreateMap<BranchAddr, spd_address>()
-            .ForMember(d => d.spd_address1, opt => opt.MapFrom(s => s.AddressLine1))
-            .ForMember(d => d.spd_address2, opt => opt.MapFrom(s => s.AddressLine2))
-            .ForMember(d => d.spd_city, opt => opt.MapFrom(s => s.City))
-            .ForMember(d => d.spd_provincestate, opt => opt.MapFrom(s => s.Province))
-            .ForMember(d => d.spd_postalcode, opt => opt.MapFrom(s => s.PostalCode))
-            .ForMember(d => d.spd_country, opt => opt.MapFrom(s => s.Country))
-            .ForMember(d => d.spd_addressid, opt => opt.MapFrom(s => s.BranchId != null ? s.BranchId : Guid.NewGuid()))
-            .ForMember(d => d.spd_branchmanagername, opt => opt.MapFrom(s => s.BranchManager))
-            .ForMember(d => d.spd_branchphone, opt => opt.MapFrom(s => s.BranchPhoneNumber))
-            .ForMember(d => d.spd_branchemail, opt => opt.MapFrom(s => s.BranchEmailAddr))
-            .ForMember(d => d.spd_type, opt => opt.MapFrom(s => (int)AddressTypeOptionSet.Branch));
+            CreateMap<CreateBizCmd, Account>()
+                .IncludeBase<Biz, Account>()
+                .ForMember(d => d.AccountId, opt => opt.MapFrom(_ => Guid.NewGuid()))
+                .ForMember(d => d.Spd_LicensingBusinessType, opt => opt.MapFrom(s => GetBusinessType(s.BizType)));
 
-            CreateMap<spd_address, BranchAddr>()
-            .ForMember(d => d.AddressLine1, opt => opt.MapFrom(s => s.spd_address1))
-            .ForMember(d => d.AddressLine2, opt => opt.MapFrom(s => s.spd_address2))
-            .ForMember(d => d.City, opt => opt.MapFrom(s => s.spd_city))
-            .ForMember(d => d.Province, opt => opt.MapFrom(s => s.spd_provincestate))
-            .ForMember(d => d.PostalCode, opt => opt.MapFrom(s => s.spd_postalcode))
-            .ForMember(d => d.Country, opt => opt.MapFrom(s => s.spd_country))
-            .ForMember(d => d.BranchId, opt => opt.MapFrom(s => s.spd_addressid))
-            .ForMember(d => d.BranchManager, opt => opt.MapFrom(s => s.spd_branchmanagername))
-            .ForMember(d => d.BranchPhoneNumber, opt => opt.MapFrom(s => s.spd_branchphone))
-            .ForMember(d => d.BranchEmailAddr, opt => opt.MapFrom(s => s.spd_branchemail));
-
+            CreateMap<Spd_Address, BranchAddr>()
+                .ForMember(d => d.AddressLine1, opt => opt.MapFrom(s => s.Spd_Address1))
+                .ForMember(d => d.AddressLine2, opt => opt.MapFrom(s => s.Spd_Address2))
+                .ForMember(d => d.City, opt => opt.MapFrom(s => s.Spd_City))
+                .ForMember(d => d.Province, opt => opt.MapFrom(s => s.Spd_ProvinceState))
+                .ForMember(d => d.PostalCode, opt => opt.MapFrom(s => s.Spd_PostalCode))
+                .ForMember(d => d.Country, opt => opt.MapFrom(s => s.Spd_Country))
+                .ForMember(d => d.BranchId, opt => opt.MapFrom(s => s.Spd_AddressId))
+                .ForMember(d => d.BranchManager, opt => opt.MapFrom(s => s.Spd_BranchManagerName))
+                .ForMember(d => d.BranchPhoneNumber, opt => opt.MapFrom(s => s.Spd_BranchPhone))
+                .ForMember(d => d.BranchEmailAddr, opt => opt.MapFrom(s => s.Spd_BranchEmail));
         }
 
-        private static IEnumerable<ServiceTypeEnum> GetServiceTypeEnums(IEnumerable<spd_servicetype> serviceTypes)
+        private static IEnumerable<ServiceTypeEnum> GetServiceTypeEnums(IEnumerable<Spd_ServiceType>? serviceTypes)
         {
+            if (serviceTypes == null)
+                return Array.Empty<ServiceTypeEnum>();
+
             return serviceTypes
-                .Select(s =>
-                {
-                    try
-                    {
-                        var name = DataverseContextLookupHelpers.GetServiceTypeName(s.spd_servicetypeid);
-                        return Enum.TryParse<ServiceTypeEnum>(name, out var parsedEnum) ? (ServiceTypeEnum?)parsedEnum : null;
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                })
-                .Where(e => e.HasValue)
-                .Select(e => e.Value);
+                .Select(serviceType => DataverseContextLookupHelpers.GetServiceTypeName(serviceType.Spd_ServiceTypeId))
+                .Select(name => Enum.TryParse<ServiceTypeEnum>(name, out ServiceTypeEnum serviceType)
+                    ? (ServiceTypeEnum?)serviceType
+                    : null)
+                .Where(serviceType => serviceType.HasValue)
+                .Select(serviceType => serviceType.GetValueOrDefault());
         }
 
-        private static IEnumerable<BranchAddr>? GetBranchAddrs(account account, ResolutionContext context)
+        private static IEnumerable<BranchAddr> GetBranchAddrs(Account account, ResolutionContext context)
         {
-            bool hasItems = context.TryGetItems(out var items);
-            if (hasItems && (bool)items["includeMainOffice"])
-                return context.Mapper.Map<IEnumerable<BranchAddr>>(account.spd_Organization_Addresses
-                   .Where(a => (a.spd_type == (int)AddressTypeOptionSet.Branch || a.spd_type == (int)AddressTypeOptionSet.MainOffice) && a.statecode == DataverseConstants.StateCode_Active));
-            else
-                return context.Mapper.Map<IEnumerable<BranchAddr>>(account.spd_Organization_Addresses
-                   .Where(a => a.spd_type == (int)AddressTypeOptionSet.Branch && a.statecode == DataverseConstants.StateCode_Active));
+            bool includeMainOffice = context.TryGetItems(out var items)
+                && items != null
+                && items.TryGetValue("includeMainOffice", out object? value)
+                && value is true;
+
+            IEnumerable<Spd_Address> addresses = account.Spd_Organization_Addresses ?? [];
+            IEnumerable<Spd_Address> filteredAddresses = addresses.Where(address =>
+                (address.Spd_Type == Spd_AddressType.Branch ||
+                 (includeMainOffice && address.Spd_Type == Spd_AddressType.MainOffice)) &&
+                address.StateCode == Spd_Address_StateCode.Active);
+
+            return context.Mapper.Map<IEnumerable<BranchAddr>>(filteredAddresses);
+        }
+
+        private static Addr GetMailingAddress(Account account)
+        {
+            return new Addr
+            {
+                AddressLine1 = account.Address1_Line1,
+                AddressLine2 = account.Address1_Line2,
+                City = account.Address1_City,
+                Country = account.Address1_Country,
+                PostalCode = account.Address1_PostalCode,
+                Province = account.Address1_StateOrProvince
+            };
+        }
+
+        private static Addr GetBusinessAddress(Account account)
+        {
+            return new Addr
+            {
+                AddressLine1 = account.Address2_Line1,
+                AddressLine2 = account.Address2_Line2,
+                City = account.Address2_City,
+                Country = account.Address2_Country,
+                PostalCode = account.Address2_PostalCode,
+                Province = account.Address2_StateOrProvince
+            };
+        }
+
+        private static Addr GetBCBusinessAddress(Account account)
+        {
+            return new Addr
+            {
+                AddressLine1 = account.Spd_BcBusinessAddressLine1,
+                AddressLine2 = account.Spd_BcBusinessAddressLine2,
+                City = account.Spd_BcBusinessAddressCity,
+                Country = account.Spd_BcBusinessAddressCountry,
+                PostalCode = account.Spd_BcBusinessAddressPostalCode,
+                Province = account.Spd_BcBusinessAddressProvince
+            };
+        }
+
+        private static ContactInfo GetBizManagerContactInfo(Account account)
+        {
+            return new ContactInfo
+            {
+                GivenName = account.Spd_BusinessManagerFirstName,
+                Surname = account.Spd_BusinessManagerSurname,
+                MiddleName1 = account.Spd_BusinessManagerMiddleName1,
+                MiddleName2 = account.Spd_BusinessManagerMiddleName2,
+                EmailAddress = account.Spd_BusinessmanAgeRemail,
+                PhoneNumber = account.Spd_BusinessManagerPhone
+            };
+        }
+
+        private static Guid? ParseGuid(string? value)
+        {
+            return value == null ? null : Guid.Parse(value);
+        }
+
+        private static Spd_BusinessType? GetBusinessType(BizTypeEnum? bizType)
+        {
+            int? value = SharedMappingFuncs.GetBizTypeOptionSet(bizType);
+            return value.HasValue ? (Spd_BusinessType?)value.Value : null;
         }
     }
 }

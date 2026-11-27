@@ -69,7 +69,7 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
         _context.AddLink(bizLicApplication, new Relationship(Spd_Application.Fields.ReferencedSpd_BusinessApplication_Spd_WorkerApplication), app);
 
         SharedRepositoryFuncs.LinkServiceType(_context, cmd.ServiceTypeCode, app);
-        SharedRepositoryFuncs.LinkTeam(_context, global::Spd.Utilities.Dataverse.DataverseConstants.Licensing_Client_Service_Team_Guid, app);
+        SharedRepositoryFuncs.LinkTeam(_context, DataverseConstants.Licensing_Client_Service_Team_Guid, app);
 
         //link to bizContact
         _context.AddLink(bizContact, new Relationship(Spd_BusinessContact.Fields.Spd_BusinessContact_Spd_Application), app);
@@ -165,7 +165,7 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
                 new Relationship(Spd_Application.Fields.ReferencedSpd_BusinessApplication_Spd_WorkerApplication),
                 app);
             SharedRepositoryFuncs.LinkServiceType(_context, cmd.ServiceTypeCode, app);
-            SharedRepositoryFuncs.LinkTeam(_context, global::Spd.Utilities.Dataverse.DataverseConstants.Licensing_Client_Service_Team_Guid, app);
+            SharedRepositoryFuncs.LinkTeam(_context, DataverseConstants.Licensing_Client_Service_Team_Guid, app);
 
             //link to bizContact
             _context.AddLink(bizContact, new Relationship(Spd_BusinessContact.Fields.Spd_BusinessContact_Spd_Application), app);

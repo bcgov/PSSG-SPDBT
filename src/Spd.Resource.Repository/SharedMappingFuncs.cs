@@ -71,7 +71,7 @@ internal static class SharedMappingFuncs
     internal static ServiceTypeEnum? GetServiceType(Guid? serviceTypeGuid)
     {
         if (serviceTypeGuid == null) return null;
-        return Enum.Parse<ServiceTypeEnum>(global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.GetServiceTypeName(serviceTypeGuid));
+        return Enum.Parse<ServiceTypeEnum>(global::Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.GetServiceTypeName(serviceTypeGuid));
     }
 
     internal static BizTypeEnum? GetBizTypeEnum(int? optionset)
@@ -175,12 +175,12 @@ internal static class SharedMappingFuncs
         return Enum.Parse<E>(Enum.GetName(typeof(O), optionset));
     }
 
-    internal static WorkerCategoryTypeEnum[] GetWorkerCategoryTypeEnums(ICollection<Spd_LicenceCategory> categories)
+    internal static WorkerCategoryTypeEnum[] GetWorkerCategoryTypeEnums(IEnumerable<Spd_LicenceCategory> categories)
     {
         List<WorkerCategoryTypeEnum> codes = new() { };
         foreach (Spd_LicenceCategory cat in categories)
         {
-            codes.Add(Enum.Parse<WorkerCategoryTypeEnum>(global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.LookupLicenceCategoryKey(cat.Spd_LicenceCategoryId)));
+            codes.Add(Enum.Parse<WorkerCategoryTypeEnum>(global::Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.LookupLicenceCategoryKey(cat.Spd_LicenceCategoryId)));
         }
         return codes.ToArray();
     }

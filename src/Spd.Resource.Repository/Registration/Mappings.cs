@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using Spd.Utilities.Dataverse.EarlyBound;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse;
 using Spd.Utilities.Shared.Tools;
 
 namespace Spd.Resource.Repository.Registration
@@ -15,7 +15,7 @@ namespace Spd.Resource.Repository.Registration
             .ForMember(d => d.Spd_WorksWith, opt => opt.MapFrom(s => (Spd_OrganizationClientBase?)Enum.Parse<Spd_OrganizationClientBase>(s.EmployeeInteractionFlag.ToString())))
             .ForMember(d => d.Spd_EstimatedApplicationsSubmittedPerYear, opt => opt.MapFrom(s => (Spd_EstimatedApplicationsPerYear?)Enum.Parse<Spd_EstimatedApplicationsPerYear>(s.ScreeningsCount.ToString())))
             .ForMember(d => d.Spd_PayerPreference, opt => opt.MapFrom(s => (Spd_PayerType?)Enum.Parse<Spd_PayerType>(s.PayerPreference.ToString())))
-            .ForMember(d => d.Spd_ReceiveMoneyCompensation, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoOptionSet(s.EmployeeMonetaryCompensationFlag)))
+            .ForMember(d => d.Spd_ReceiveMoneyCompensation, opt => opt.MapFrom(s => s.EmployeeMonetaryCompensationFlag == BooleanTypeCode.Yes))
             .ForMember(d => d.Spd_City, opt => opt.MapFrom(s => s.MailingCity))
             .ForMember(d => d.Spd_Country, opt => opt.MapFrom(s => s.MailingCountry))
             .ForMember(d => d.Spd_Declaration, opt => opt.MapFrom(s => s.AgreeToTermsAndConditions))
@@ -35,7 +35,7 @@ namespace Spd.Resource.Repository.Registration
             .ForMember(d => d.Spd_IdentityGuid, opt => opt.MapFrom(s => s.BizIdentityGuid))
             .ForMember(d => d.Spd_IdentityProvider, opt => opt.MapFrom(s => GetPortalUserIdentityType(s.IdentityProviderTypeCode)))
             .ForMember(d => d.Spd_PortalUserIdentityGuid, opt => opt.MapFrom(s => s.BCeIDUserGuid))
-            .ForMember(d => d.Spd_PotentialDuplicate, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoOptionSet(s.HasPotentialDuplicate)))
+            .ForMember(d => d.Spd_PotentialDuplicate, opt => opt.MapFrom(s => s.HasPotentialDuplicate == BooleanTypeCode.Yes))
             .ReverseMap()
             .ForMember(d => d.MailingProvince, opt => opt.MapFrom(s => s.Spd_Province))
             .ForMember(d => d.ContactGivenName, opt => opt.MapFrom(s => s.Spd_AuthorizedContactGivenName))
@@ -56,9 +56,9 @@ namespace Spd.Resource.Repository.Registration
             if (code == null) return null;
             return code switch
             {
-                IdentityProviderTypeEnum.BceidBusiness => Spd_IdentityProvider.BusinessBceid,
+                IdentityProviderTypeEnum.BusinessBceId => Spd_IdentityProvider.BusinessBceid,
                 IdentityProviderTypeEnum.BcServicesCard => Spd_IdentityProvider.BcServicesCard,
-                IdentityProviderTypeEnum.Iidir => Spd_IdentityProvider.IDIR,
+                IdentityProviderTypeEnum.Idir => Spd_IdentityProvider.IDIR,
                 _ => null
             };
         }
