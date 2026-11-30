@@ -3,29 +3,25 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.PowerPlatform.Dataverse.Client;
+using Microsoft.Xrm.Sdk;
+using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Hosting;
 
 namespace Spd.Utilities.Dataverse;
 
-public class Configuration
+public class Configurer : IConfigureComponents
 {
-    private readonly IConfiguration _configuration;
-    private readonly IServiceCollection _services;
-
-    public Configuration( IConfiguration configuration, IServiceCollection services)
-    {
-        _services = services;
-        _configuration = configuration;
-    }
-    public void ConfigureServices(ConfigurationContext configurationServices)
+    public void Configure(ConfigurationContext configurationServices)
     {
         var configuration = configurationServices.Configuration;
         var services = configurationServices.Services;
 
-        var options = configuration.GetSection("Dynamics").Get<DynamicsSettings>()!;
-        services.Configure<DynamicsSettings>(opts => configuration.GetSection("Dynamics").Bind(opts));
+        var dynamicsSection = configuration.GetSection("Dynamics");
+        var dynamicsSettings = dynamicsSection.Get<DynamicsSettings>()
+            ?? throw new InvalidOperationException("Dynamics configuration is required.");
+        services.Configure<DynamicsSettings>(opts => dynamicsSection.Bind(opts));
         services.AddHttpClient("oauth").SetHandlerLifetime(TimeSpan.FromMinutes(50));
-        switch (options.AuthenticationType)
+        switch (dynamicsSettings.AuthenticationType)
         {
             case DynamicsAuthenticationType.OnPremise:
                 services.AddSingleton<ISecurityTokenProvider, AdfsSecurityTokenProvider>();
@@ -34,20 +30,26 @@ public class Configuration
                 services.AddSingleton<ISecurityTokenProvider, EntraIdSecurityTokenProvider>();
                 break;
             default:
-                throw new InvalidOperationException($"Unsupported Dynamics authentication type: {options.AuthenticationType}");
+                throw new InvalidOperationException($"Unsupported Dynamics authentication type: {dynamicsSettings.AuthenticationType}");
         }
-        // Get "Dynamics" section from configuration and bind it to DataverseOptions
-        _services.Configure<DataverseOptions>(opts => _configuration.GetSection("Dynamics").Bind(opts));
+        services.Configure<DataverseOptions>(opts =>
+        {
+            dynamicsSection.Bind(opts);
+            opts.DynamicsApiEndpoint = dynamicsSettings.EndpointUrl;
+            opts.DynamicsApiBaseUri = dynamicsSettings.EntityBaseUri;
+        });
 
         // Register the Dataverse options validator, which ensures that the configuration for Dataverse is valid
-        _services.AddSingleton<IValidateOptions<DataverseOptions>, DataverseOptionsValidator>();
+        services.AddSingleton<IValidateOptions<DataverseOptions>, DataverseOptionsValidator>();
 
-        _services.AddSingleton<IDataverseClientFactory, DataverseClientFactory>();
-        _services.AddSingleton<IDataverseContextFactory, DataverseContextFactory>();
+        services.AddSingleton<IDataverseClientFactory, DataverseClientFactory>();
+        services.AddSingleton<IDataverseContextFactory, DataverseContextFactory>();
 
-        _services.AddSingleton<IOrganizationServiceAsync2>(sp => sp.GetRequiredService<IDataverseClientFactory>().CreateClient());
+        services.AddSingleton<IOrganizationServiceAsync2>(sp => sp.GetRequiredService<IDataverseClientFactory>().CreateClient());
+        services.AddSingleton<IOrganizationService>(sp => sp.GetRequiredService<IOrganizationServiceAsync2>());
+        services.AddScoped<DataverseContext>(sp => sp.GetRequiredService<IDataverseContextFactory>().Create());
 
         // Register a hosted service to initialize the Dataverse connection on application startup
-        _services.AddHostedService<DataverseConnectionWarmup>();
+        services.AddHostedService<DataverseConnectionWarmup>();
     }
 }

@@ -35,7 +35,20 @@ namespace Spd.Manager.Screening
             CreateMap<ApplicationCreateRequest, SearchApplicationQry>();
             CreateMap<ApplicationCreateRequest, ApplicationCreateCmd>()
                .ForMember(d => d.ParentOrgId, opt => opt.MapFrom(s => GetParentOrgId(s.ServiceType)))
-               .ForMember(d => d.AgreeToConsent, opt => opt.MapFrom(s => true));
+               .ForMember(d => d.AgreeToConsent, opt => opt.MapFrom(s => true))
+               .ForMember(d => d.OriginTypeCode, opt => opt.MapFrom(s =>
+                   Enum.Parse<ApplicationOriginTypeEnum>(s.OriginTypeCode.ToString())))
+               .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => GetGenderEnum(s.GenderCode)))
+               .ForMember(d => d.PayeeType, opt => opt.MapFrom(s =>
+                   Enum.Parse<Resource.Repository.PayerPreferenceTypeCode>(
+                       (s.PayeeType ?? Shared.PayerPreferenceTypeCode.Organization).ToString())))
+               .ForMember(d => d.ScreeningType, opt => opt.MapFrom(s =>
+                   s.ScreeningType.HasValue
+                       ? Enum.Parse<ScreenTypeEnum>(s.ScreeningType.Value.ToString())
+                       : ScreenTypeEnum.Staff))
+               .ForMember(d => d.ServiceType, opt => opt.MapFrom(s =>
+                   Enum.Parse<ServiceTypeEnum>(s.ServiceType.ToString())))
+               .ForMember(d => d.Aliases, opt => opt.MapFrom(s => s.Aliases));
             CreateMap<ApplicantAppCreateRequest, ApplicationCreateCmd>()
                  .IncludeBase<ApplicationCreateRequest, ApplicationCreateCmd>()
                  .ForMember(d => d.AgreeToConsent, opt => opt.MapFrom(s => true));
@@ -119,6 +132,15 @@ namespace Spd.Manager.Screening
                 return null;
             }
         }
+
+        private static GenderEnum? GetGenderEnum(GenderCode? genderCode) =>
+            genderCode switch
+            {
+                GenderCode.M => GenderEnum.Male,
+                GenderCode.F => GenderEnum.Female,
+                GenderCode.U => GenderEnum.Unspecified,
+                _ => null
+            };
 
         private static Guid? GetParentOrgId(ServiceTypeCode serviceType)
         {

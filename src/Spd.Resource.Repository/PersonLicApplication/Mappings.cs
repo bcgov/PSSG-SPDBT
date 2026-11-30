@@ -1,5 +1,4 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
 using Spd.Resource.Repository.Alias;
 using Spd.Utilities.Shared.Tools;
 using Spd.Utilities.Dataverse;
@@ -62,12 +61,12 @@ internal class Mappings : Profile
         .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.LastName))
         .ForMember(d => d.BcDriversLicenceNumber, opt => opt.Ignore());
 
-        _ = CreateMap<contact, LicenceApplicationResp>()
-        .IncludeBase<contact, LicenceApplication>();
+        _ = CreateMap<CrmContact, LicenceApplicationResp>()
+        .IncludeBase<CrmContact, LicenceApplication>();
 
-        _ = CreateMap<CreateLicenceApplicationCmd, contact>()
-        .IncludeBase<LicenceApplication, contact>()
-        .ForMember(d => d.contactid, opt => opt.MapFrom(s => Guid.NewGuid()));
+        _ = CreateMap<CreateLicenceApplicationCmd, CrmContact>()
+        .IncludeBase<LicenceApplication, CrmContact>()
+        .ForMember(d => d.ContactId, opt => opt.MapFrom(s => Guid.NewGuid()));
 
         _ = CreateMap<LicenceApplication, Spd_Application>()
          .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => Guid.NewGuid()))
@@ -180,38 +179,30 @@ internal class Mappings : Profile
          .ForMember(d => d.SupervisorName, opt => opt.MapFrom(s => s.Spd_EmployerContactName))
          .ForMember(d => d.EmployerName, opt => opt.MapFrom(s => s.Spd_EmployerName));
 
-        _ = CreateMap<CreateLicenceApplicationCmd, spd_application>()
-          .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => Guid.NewGuid()))
-          .ForMember(d => d.spd_submittedon, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
-          .ForMember(d => d.spd_updatesummary, opt => opt.MapFrom(s => s.ChangeSummary))
-          .IncludeBase<LicenceApplication, spd_application>();
+        _ = CreateMap<CreateLicenceApplicationCmd, Spd_Application>()
+          .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => Guid.NewGuid()))
+          .ForMember(d => d.Spd_SubmittedOn, opt => opt.MapFrom(s => DateTime.UtcNow))
+          .ForMember(d => d.Spd_UpdateSummary, opt => opt.MapFrom(s => s.ChangeSummary))
+          .IncludeBase<LicenceApplication, Spd_Application>();
 
-        _ = CreateMap<SaveLicenceApplicationCmd, spd_application>()
-          .ForMember(d => d.statuscode, opt => opt.MapFrom(s => SharedMappingFuncs.GetApplicationStatus(s.ApplicationStatusEnum)))
-          .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => s.LicenceAppId ?? Guid.NewGuid()))
-          .IncludeBase<LicenceApplication, spd_application>();
+        _ = CreateMap<SaveLicenceApplicationCmd, Spd_Application>()
+          .ForMember(d => d.StatusCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetApplicationStatus(s.ApplicationStatusEnum)))
+          .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => s.LicenceAppId ?? Guid.NewGuid()))
+          .IncludeBase<LicenceApplication, Spd_Application>();
 
-        _ = CreateMap<SaveLicenceApplicationCmd, contact>()
-          .IncludeBase<LicenceApplication, contact>();
+        _ = CreateMap<SaveLicenceApplicationCmd, CrmContact>()
+          .IncludeBase<LicenceApplication, CrmContact>();
 
-        _ = CreateMap<spd_application, LicenceApplicationResp>()
-          .ForMember(d => d.ContactId, opt => opt.MapFrom(s => s.spd_ApplicantId_contact.contactid))
-          .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => s.spd_CurrentExpiredLicenceId == null ? null : SharedMappingFuncs.GetDateOnlyFromDateTimeOffset(s.spd_CurrentExpiredLicenceId.spd_expirydate)))
-          .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => s.spd_portalstatus == null ? null : ((ApplicationPortalStatus)s.spd_portalstatus.Value).ToString()))
-          .ForMember(d => d.CaseNumber, opt => opt.MapFrom(s => s.spd_name))
-          .ForMember(d => d.LicenceAppId, opt => opt.MapFrom(s => s.spd_applicationid))
-          .ForMember(d => d.OriginalLicenceTermCode, opt => opt.MapFrom(s => s.spd_CurrentExpiredLicenceId == null ? null : SharedMappingFuncs.GetLicenceTermEnum(s.spd_CurrentExpiredLicenceId.spd_licenceterm)))
-          .ForMember(d => d.ExpiredLicenceNumber, opt => opt.MapFrom(s => s.spd_CurrentExpiredLicenceId == null ? null : s.spd_CurrentExpiredLicenceId.spd_licencenumber))
-          .ForMember(d => d.SoleProprietorBizAppId, opt => opt.MapFrom(s => DataverseContextLookupHelpers.GetServiceTypeName(s._spd_servicetypeid_value) == ServiceTypeEnum.SecurityWorkerLicence.ToString() ? s._spd_businesslicenseid_value : null))
-          .IncludeBase<spd_application, LicenceApplication>();
-
-        _ = CreateMap<AliasResp, spd_alias>()
-          .ForMember(d => d.spd_firstname, opt => opt.MapFrom(s => s.GivenName))
-          .ForMember(d => d.spd_surname, opt => opt.MapFrom(s => s.Surname))
-          .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => s.MiddleName1))
-          .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => s.MiddleName2))
-          .ForMember(d => d.spd_source, opt => opt.MapFrom(s => AliasSourceTypeOptionSet.UserEntered))
-          .ReverseMap();
+        _ = CreateMap<Spd_Application, LicenceApplicationResp>()
+          .ForMember(d => d.ContactId, opt => opt.MapFrom(s => s.Spd_ApplicantId == null ? (Guid?)null : s.Spd_ApplicantId.Id))
+          .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => s.Spd_Licence_Spd_Application_CurrentExpired == null ? null : SharedMappingFuncs.GetDateOnlyFromDateTimeOffset(s.Spd_Licence_Spd_Application_CurrentExpired.Spd_ExpiryDate)))
+          .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<ApplicationPortalStatus, ApplicationPortalStatusEnum>((int?)s.Spd_PortalStatus)))
+          .ForMember(d => d.CaseNumber, opt => opt.MapFrom(s => s.Spd_Name))
+          .ForMember(d => d.LicenceAppId, opt => opt.MapFrom(s => s.Spd_ApplicationId))
+          .ForMember(d => d.OriginalLicenceTermCode, opt => opt.MapFrom(s => s.Spd_Licence_Spd_Application_CurrentExpired == null ? null : SharedMappingFuncs.GetLicenceTermEnum((int?)s.Spd_Licence_Spd_Application_CurrentExpired.Spd_LicenceTerm)))
+          .ForMember(d => d.ExpiredLicenceNumber, opt => opt.MapFrom(s => s.Spd_Licence_Spd_Application_CurrentExpired == null ? null : s.Spd_Licence_Spd_Application_CurrentExpired.Spd_LicenceNumber))
+          .ForMember(d => d.SoleProprietorBizAppId, opt => opt.MapFrom(s => DataverseContextLookupHelpers.GetServiceTypeName(s.Spd_ServiceTypeId == null ? (Guid?)null : s.Spd_ServiceTypeId.Id) == ServiceTypeEnum.SecurityWorkerLicence.ToString() ? s.Spd_BusinessLicenseId == null ? (Guid?)null : s.Spd_BusinessLicenseId.Id : null))
+          .IncludeBase<Spd_Application, LicenceApplication>();
     }
 
     private static int? GetLicenceTerm(LicenceTermEnum? code)

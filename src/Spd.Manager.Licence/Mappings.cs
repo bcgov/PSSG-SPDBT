@@ -606,9 +606,9 @@ internal class Mappings : Profile
     {
         return genderStr switch
         {
-            "female" => GenderEnum.F,
-            "male" => GenderEnum.M,
-            "diverse" => GenderEnum.U,
+            "female" => GenderEnum.Female,
+            "male" => GenderEnum.Male,
+            "diverse" => GenderEnum.Unspecified,
             _ => null,
         };
     }

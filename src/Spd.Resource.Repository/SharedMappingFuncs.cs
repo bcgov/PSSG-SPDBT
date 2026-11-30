@@ -4,6 +4,8 @@ using Spd.Utilities.Dataverse;
 using Spd.Utilities.Dataverse.EarlyBound;
 using System.Text.RegularExpressions;
 using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
+using ODataApplication = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.spd_application;
+using ODataContact = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.contact;
 
 namespace Spd.Resource.Repository;
 internal static class SharedMappingFuncs
@@ -220,7 +222,7 @@ internal static class SharedMappingFuncs
 
     internal static ContactRoleCode? GetContactRoleCode(IEnumerable<Spd_Role> spdRoles)
     {
-        Spd_Role role = spdRoles.FirstOrDefault();
+        Spd_Role? role = spdRoles?.FirstOrDefault();
         if (role == null) return null;
         return Enum.Parse<ContactRoleCode>(
            global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.RoleGuidDictionary.FirstOrDefault(x => x.Value == role.Spd_RoleId).Key);
@@ -421,6 +423,32 @@ internal static class SharedMappingFuncs
         mailingAddress.Country = c.Address1_Country;
         mailingAddress.PostalCode = c.Address1_PostalCode;
         return mailingAddress;
+    }
+
+    internal static MailingAddr? GetMailingAddressData(ODataApplication c)
+    {
+        return new MailingAddr
+        {
+            AddressLine1 = c.spd_addressline1,
+            AddressLine2 = c.spd_addressline2,
+            City = c.spd_city,
+            Province = c.spd_province,
+            Country = c.spd_country,
+            PostalCode = c.spd_postalcode
+        };
+    }
+
+    internal static MailingAddr? GetMailingAddressData(ODataContact c)
+    {
+        return new MailingAddr
+        {
+            AddressLine1 = c.address1_line1,
+            AddressLine2 = c.address1_line2,
+            City = c.address1_city,
+            Province = c.address1_stateorprovince,
+            Country = c.address1_country,
+            PostalCode = c.address1_postalcode
+        };
     }
 
     internal static Addr? GetEmployerAddressData(Spd_Application app)

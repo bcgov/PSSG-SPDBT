@@ -36,7 +36,8 @@ internal class EventRepository : IEventRepository
 
         if (qry.EventStatusReasonEnum != null)
         {
-            int? status = (int?)SharedMappingFuncs.GetOptionset<EventStatusReasonEnum, EventStatusReasonOptionSet>(qry.EventStatusReasonEnum);
+            var statusOption = SharedMappingFuncs.GetOptionset<EventStatusReasonEnum, global::Spd.Utilities.Dynamics.EventStatusReasonOptionSet>(qry.EventStatusReasonEnum);
+            int? status = statusOption.HasValue ? (int)statusOption.Value : null;
             eventQueues = eventQueues.Where(i => i.StatusCode != null && (int)i.StatusCode == status);
         }
 
@@ -48,7 +49,11 @@ internal class EventRepository : IEventRepository
         if (qry.EventTypeEnums != null && qry.EventTypeEnums.Any())
         {
             int?[] types = qry.EventTypeEnums
-                .Select(e => (int?)SharedMappingFuncs.GetOptionset<EventTypeEnum, EventTypeOptionSet>(e))
+                .Select(e =>
+                {
+                    var option = SharedMappingFuncs.GetOptionset<EventTypeEnum, global::Spd.Utilities.Dynamics.EventTypeOptionSet>(e);
+                    return option.HasValue ? (int?)option.Value : null;
+                })
                 .ToArray();
             eventQueuesList = eventQueuesList
                 .Where(e => e.Spd_EventType != null && types.Contains((int)e.Spd_EventType))

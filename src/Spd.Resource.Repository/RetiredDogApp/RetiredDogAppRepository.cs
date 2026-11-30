@@ -7,6 +7,7 @@ using Spd.Utilities.Shared.Exceptions;
 using System.Net;
 using ApplicationEntity = Spd.Utilities.Dataverse.EarlyBound.Spd_Application;
 using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
+using DataverseConstants = Spd.Utilities.Dataverse.EarlyBound.DataverseConstants;
 
 namespace Spd.Resource.Repository.RetiredDogApp;
 

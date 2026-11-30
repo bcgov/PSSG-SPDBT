@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Dynamics;
+using TaskEntity = Spd.Utilities.Dataverse.EarlyBound.Task;
 
 namespace Spd.Resource.Repository.Tasks;
 
@@ -8,7 +9,7 @@ internal class Mappings : Profile
 {
     public Mappings()
     {
-        _ = CreateMap<CreateTaskCmd, Task>()
+        _ = CreateMap<CreateTaskCmd, TaskEntity>()
          .ForMember(d => d.ActivityId, opt => opt.MapFrom(s => Guid.NewGuid()))
          .ForMember(d => d.Subject, opt => opt.MapFrom(s => s.Subject))
          .ForMember(d => d.Description, opt => opt.MapFrom(s => s.Description))

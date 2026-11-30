@@ -114,7 +114,7 @@ internal class Mappings : Profile
             .ForMember(d => d.Spd_DogBreed, opt => opt.MapFrom(s => s.DogBreed))
             .ForMember(d => d.Spd_DogColourAndMarkings, opt => opt.MapFrom(s => s.DogColorAndMarkings))
             .ForMember(d => d.Spd_DogsGender, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetOptionset<GenderEnum, Spd_Sex>(s.DogGender)))
+                SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.DogGender)))
             .ForMember(d => d.Spd_MicrochipNumber, opt => opt.MapFrom(s => s.MicrochipNumber))
             .ReverseMap();
 

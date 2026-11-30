@@ -19,6 +19,7 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
 {
     private readonly DataverseOptions _options;
     private readonly ILogger<DataverseClientFactory> _logger;
+    private readonly ISecurityTokenProvider _securityTokenProvider;
     private readonly ResiliencePipeline _connectionPipeline;
     private readonly object _connectionLock = new();
     private ServiceClient? _masterClient;
@@ -31,11 +32,23 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
     /// <param name="dataverseStateReporter">The reporter used to track the state of the Dataverse service.</param>
     public DataverseClientFactory(
         IOptions<DataverseOptions> options,
-        ILogger<DataverseClientFactory> logger
+        ILogger<DataverseClientFactory> logger,
+        ISecurityTokenProvider securityTokenProvider
     )
     {
         _options = options.Value;
         _logger = logger;
+        _securityTokenProvider = securityTokenProvider;
+        _connectionPipeline = new ResiliencePipelineBuilder()
+            .AddCircuitBreaker(new CircuitBreakerStrategyOptions
+            {
+                FailureRatio = 1.0,
+                MinimumThroughput = _options.CircuitBreakerNumberOfErrors,
+                SamplingDuration = TimeSpan.FromSeconds(30),
+                BreakDuration = TimeSpan.FromSeconds(_options.CircuitBreakerResetInSeconds),
+                ShouldHandle = new PredicateBuilder().Handle<Exception>()
+            })
+            .Build();
     }
 
     /// <summary>
@@ -45,7 +58,13 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
     /// </summary>
     public ServiceClient CreateClient()
     {
-        var client = GetOrConnectMasterClient().Clone();
+        var masterClient = GetOrConnectMasterClient();
+        if (_options.AuthenticationType == DynamicsAuthenticationType.OnPremise)
+        {
+            return masterClient;
+        }
+
+        var client = masterClient.Clone();
 
         if (client is null || !client.IsReady)
         {
@@ -76,7 +95,8 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
 
             try
             {
-                return _masterClient = _connectionPipeline.Execute(() => Connect(_options, _logger));
+                return _masterClient = _connectionPipeline.Execute(() =>
+                    Connect(_options, _logger, _securityTokenProvider));
             }
             catch (BrokenCircuitException error)
             {
@@ -94,17 +114,33 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
     /// <param name="options">The Dataverse connection options.</param>
     /// <param name="_logger">The logger instance for logging connection attempts and errors.</param>
     /// <returns>The established Dataverse client.</returns>
-    private static ServiceClient Connect(DataverseOptions options, ILogger _logger)
+    private static ServiceClient Connect(
+        DataverseOptions options,
+        ILogger _logger,
+        ISecurityTokenProvider securityTokenProvider)
     {
         ServiceClient.MaxConnectionTimeout = TimeSpan.FromSeconds(options.ConnectionTimeoutSeconds);
 
-        var connectionOptions = new ConnectionOptions
+        var connectionOptions = options.AuthenticationType switch
         {
-            AuthenticationType = AuthenticationType.ClientSecret,
-            ServiceUri = options.DynamicsApiEndpoint,
-            ClientId = options.EntraId.ClientId,
-            ClientSecret = options.EntraId.ClientSecret,
-            RequireNewInstance = true,
+            DynamicsAuthenticationType.OnPremise => new ConnectionOptions
+            {
+                AuthenticationType = AuthenticationType.ExternalTokenManagement,
+                ServiceUri = options.DynamicsApiEndpoint,
+                ClientId = options.AuthenticationSettings.ClientId,
+                AccessTokenProviderFunctionAsync = _ => securityTokenProvider.AcquireToken(),
+                RequireNewInstance = true,
+            },
+            DynamicsAuthenticationType.Cloud => new ConnectionOptions
+            {
+                AuthenticationType = AuthenticationType.ClientSecret,
+                ServiceUri = options.DynamicsApiEndpoint,
+                ClientId = options.EntraId.ClientId,
+                ClientSecret = options.EntraId.ClientSecret,
+                RequireNewInstance = true,
+            },
+            _ => throw new InvalidOperationException(
+                $"Unsupported Dynamics authentication type: {options.AuthenticationType}")
         };
 
         var configurationOptions = new ConfigurationOptions

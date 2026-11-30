@@ -7,7 +7,7 @@ namespace Spd.Resource.Repository.Incident
     {
         public Mappings()
         {
-            _ = CreateMap<global::Spd.Utilities.Dataverse.EarlyBound.Incident, IncidentResp>()
+            CreateMap<global::Spd.Utilities.Dataverse.EarlyBound.Incident, IncidentResp>()
                 .ConvertUsing(src => new IncidentResp
                 {
                     ApplicationId = src.Spd_ApplicationId != null ? src.Spd_ApplicationId.Id : Guid.Empty,
@@ -19,7 +19,7 @@ namespace Spd.Resource.Repository.Incident
                     Conditions = Enumerable.Empty<Condition>()
                 });
 
-            _ = CreateMap<Spd_LicenceCondition, Condition>()
+            CreateMap<Spd_LicenceCondition, Condition>()
                 .ConvertUsing(src => new Condition
                 {
                     Id = src.Spd_LicenceConditionId ?? Guid.Empty,

@@ -2,6 +2,8 @@ namespace Spd.Utilities.Dataverse;
 
 public class DataverseOptions
 {
+    public DynamicsAuthenticationType AuthenticationType { get; set; } = DynamicsAuthenticationType.OnPremise;
+
     /// <summary>
     /// Example: https://your-host.api.crm3.dynamics.com/
     /// </summary>
@@ -13,6 +15,7 @@ public class DataverseOptions
     public Uri DynamicsApiBaseUri { get; set; } = null!;
 
     public EntraIdOptions EntraId { get; set; } = new EntraIdOptions();
+    public OAuthSettings AuthenticationSettings { get; set; } = new OAuthSettings();
 
     /// <summary>
     /// Applies to every ServiceClient connection in the process (SDK-wide static setting).

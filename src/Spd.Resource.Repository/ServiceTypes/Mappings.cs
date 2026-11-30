@@ -23,6 +23,8 @@ internal class Mappings : Profile
         {
             Spd_ServiceCategory.Screening => ServiceTypeCategoryEnum.Screening,
             Spd_ServiceCategory.Licensing => ServiceTypeCategoryEnum.Licensing,
+            Spd_ServiceCategory.ComplianceEnforcement => ServiceTypeCategoryEnum.ComplianceEnforcement,
+            Spd_ServiceCategory.AppointmentsDesignations => ServiceTypeCategoryEnum.AppointmentsDesignations,
             _ => throw new ArgumentException("invalid int application type option set")
         };
     }

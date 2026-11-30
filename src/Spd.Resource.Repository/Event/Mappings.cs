@@ -10,8 +10,9 @@ namespace Spd.Resource.Repository.Event
         {
             _ = CreateMap<Spd_EventQueue, EventResp>()
              .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_EventQueueId ?? Guid.Empty))
-             .ForMember(d => d.EventTypeEnum, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<EventTypeOptionSet, EventTypeEnum>((int?)s.Spd_EventType)))
-             .ForMember(d => d.RegardingObjectId, opt => opt.MapFrom(s => Guid.TryParse(s.Spd_RegardingObjectId, out Guid id) ? id : (Guid?)null))
+             .ForMember(d => d.EventTypeEnum, opt => opt.MapFrom(s =>
+                SharedMappingFuncs.GetEnum<global::Spd.Utilities.Dynamics.EventTypeOptionSet, EventTypeEnum>((int?)s.Spd_EventType)))
+             .ForMember(d => d.RegardingObjectId, opt => opt.MapFrom(s => ParseGuid(s.Spd_RegardingObjectId)))
              .ForMember(d => d.JobId, opt => opt.MapFrom(s => s.Spd_JobId))
              .ForMember(d => d.LastExeTime, opt => opt.MapFrom(s => s.Spd_Timestamp))
              .ForMember(d => d.RegardingObjectName, opt => opt.MapFrom(s => s.Spd_RegardingObjectLogicalName));
@@ -27,8 +28,13 @@ namespace Spd.Resource.Repository.Event
 
         private static Spd_EventQueue_StatusCode? GetStatusCode(EventStatusReasonEnum status)
         {
-            int? option = (int?)SharedMappingFuncs.GetOptionset<EventStatusReasonEnum, EventStatusReasonOptionSet>(status);
-            return option == null ? null : (Spd_EventQueue_StatusCode?)option;
+            var option = SharedMappingFuncs.GetOptionset<EventStatusReasonEnum, global::Spd.Utilities.Dynamics.EventStatusReasonOptionSet>(status);
+            return option.HasValue ? (Spd_EventQueue_StatusCode?)(int)option.Value : null;
+        }
+
+        private static Guid? ParseGuid(string? value)
+        {
+            return Guid.TryParse(value, out Guid id) ? id : null;
         }
     }
 }

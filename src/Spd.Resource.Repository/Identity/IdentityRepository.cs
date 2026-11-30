@@ -41,7 +41,8 @@ namespace Spd.Resource.Repository.Identity
 
             if (qry.IdentityProviderType != null)
             {
-                identities = identities.Where(i => i.Spd_Type == Enum.Parse<Spd_IdentityProvider>(qry.IdentityProviderType.ToString()));
+                var identityProviderType = IdentityProviderTypeMapping.ToDataverse(qry.IdentityProviderType.Value);
+                identities = identities.Where(i => i.Spd_Type == identityProviderType);
             }
 
             if (!qry.includeInactive) identities = identities.Where(i => i.StateCode == Spd_Identity_StateCode.Active);

@@ -37,6 +37,7 @@
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 				<ProjectReference Include="..\Spd.Utilities.Hosting\Spd.Utilities.Hosting.csproj" />
 				<ProjectReference Include="..\Spd.Utilities.Shared\Spd.Utilities.Shared.csproj" />
+				<ProjectReference Include="..\Spd.Utilities.Dataverse.EarlyBound\Spd.Utilities.Dataverse.EarlyBound.csproj" />
 		</ItemGroup>
 
 </Project>

@@ -76,9 +76,9 @@ public enum ServiceTypeEnum
 
 public enum GenderEnum
 {
-    M,
-    F,
-    U
+    Male = 100000000,
+    Female = 100000001,
+    Unspecified = 100000002
 }
 
 public record MailingAddr() : Addr;
@@ -157,7 +157,9 @@ public enum PoliceOfficerRoleEnum
 public enum ServiceTypeCategoryEnum
 {
     Screening,
-    Licensing
+    Licensing,
+    ComplianceEnforcement,
+    AppointmentsDesignations
 }
 
 public enum ContactRoleCode

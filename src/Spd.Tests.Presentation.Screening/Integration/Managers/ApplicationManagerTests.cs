@@ -1,8 +1,10 @@
 ﻿using MediatR;
+using AutoMapper;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Spd.Manager.Screening;
 using Spd.Manager.Shared;
+using Spd.Resource.Repository.Application;
 using Spd.Utilities.Dynamics;
 using Xunit.Abstractions;
 
@@ -12,6 +14,43 @@ public class ApplicationManagerTests : ScenarioContextBase
 {
     public ApplicationManagerTests(ITestOutputHelper output, WebAppFixture fixture) : base(output, fixture)
     {
+    }
+
+    [Fact]
+    public void ApplicationCreateRequest_maps_all_request_data_to_command()
+    {
+        var mapper = Host.Services.GetRequiredService<IMapper>();
+        var request = Create_ApplicantAppCreateRequest();
+        request.OriginTypeCode = ApplicationOriginTypeCode.OrganizationSubmitted;
+        request.GenderCode = GenderCode.F;
+        request.PayeeType = PayerPreferenceTypeCode.Applicant;
+        request.ScreeningType = ScreeningTypeCode.Contractor;
+        request.ServiceType = ServiceTypeCode.CRRP_EMPLOYEE;
+        request.SharedClearanceId = Guid.NewGuid();
+        request.Aliases = new[]
+        {
+            new AliasCreateRequest
+            {
+                GivenName = "AliasGiven",
+                MiddleName1 = "AliasMiddle",
+                Surname = "AliasSurname"
+            }
+        };
+
+        ApplicationCreateCmd command = mapper.Map<ApplicationCreateCmd>(request);
+
+        command.OriginTypeCode.ShouldBe(Spd.Resource.Repository.ApplicationOriginTypeEnum.OrganizationSubmitted);
+        command.GenderCode.ShouldBe(Spd.Resource.Repository.GenderEnum.Female);
+        command.PayeeType.ShouldBe(Spd.Resource.Repository.PayerPreferenceTypeCode.Applicant);
+        command.ScreeningType.ShouldBe(Spd.Resource.Repository.ApplicationInvite.ScreenTypeEnum.Contractor);
+        command.ServiceType.ShouldBe(Spd.Resource.Repository.ServiceTypeEnum.CRRP_EMPLOYEE);
+        command.SharedClearanceId.ShouldBe(request.SharedClearanceId);
+        command.Aliases.Single().GivenName.ShouldBe("AliasGiven");
+        command.Aliases.Single().MiddleName1.ShouldBe("AliasMiddle");
+        command.Aliases.Single().Surname.ShouldBe("AliasSurname");
+        command.GivenName.ShouldBe(request.GivenName);
+        command.AddressLine1.ShouldBe(request.AddressLine1);
+        command.AgreeToConsent.ShouldBeTrue();
     }
 
     [Fact]

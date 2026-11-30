@@ -11,6 +11,8 @@ using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
 using DataverseContext = Spd.Utilities.Dataverse.EarlyBound.DataverseContext;
 using TeamEntity = Spd.Utilities.Dataverse.EarlyBound.Team;
 using TrainingSchoolEntity = Spd.Utilities.Dataverse.EarlyBound.Spd_DogTrainingSchool;
+using Task = System.Threading.Tasks.Task;
+using DataverseConstants = Spd.Utilities.Dataverse.EarlyBound.DataverseConstants;
 
 namespace Spd.Resource.Repository.GDSDApp;
 

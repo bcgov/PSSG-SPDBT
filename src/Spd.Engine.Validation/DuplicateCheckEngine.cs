@@ -1,16 +1,16 @@
 ﻿using AutoMapper;
 using Spd.Utilities.Dataverse;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Engine.Validation
 {
     internal partial class DuplicateCheckEngine : IDuplicateCheckEngine
     {
-        private readonly DynamicsContext _context;
+        private readonly DataverseContext _context;
         private readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _dataverseContext;
         private readonly IMapper _mapper;
         public DuplicateCheckEngine(
-            IDynamicsContextFactory context,
+            IDataverseContextFactory context,
             IDataverseContextFactory dataverseContext,
             IMapper mapper)
         {

@@ -48,8 +48,33 @@ namespace Spd.Manager.Screening
                .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderEnum(s.BcscIdentityInfo.Gender)));
 
             CreateMap<ContactResp, ApplicantProfileResponse>()
-               .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id));
+               .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id))
+               .ForMember(d => d.Email, opt => opt.MapFrom(s => s.EmailAddress))
+               .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender)))
+               .ForMember(d => d.ResidentialAddress, opt => opt.MapFrom(s => GetResidentialAddress(s.ResidentialAddress)));
         }
+
+        private static GenderCode? GetGenderCode(GenderEnum? gender) =>
+            gender switch
+            {
+                GenderEnum.Male => GenderCode.M,
+                GenderEnum.Female => GenderCode.F,
+                GenderEnum.Unspecified => GenderCode.U,
+                _ => null
+            };
+
+        private static Address? GetResidentialAddress(ResidentialAddr? address) =>
+            address == null
+                ? null
+                : new Address
+                {
+                    AddressLine1 = address.AddressLine1,
+                    AddressLine2 = address.AddressLine2,
+                    City = address.City,
+                    Country = address.Country,
+                    PostalCode = address.PostalCode,
+                    Province = address.Province
+                };
 
         public static GenderEnum? GetGenderEnum(string? bscsGender)
         {
@@ -57,9 +82,9 @@ namespace Spd.Manager.Screening
             string? str = bscsGender?.ToLower();
             GenderEnum? gender = str switch
             {
-                "female" => GenderEnum.F,
-                "male" => GenderEnum.M,
-                "diverse" => GenderEnum.U,
+                "female" => GenderEnum.Female,
+                "male" => GenderEnum.Male,
+                "diverse" => GenderEnum.Unspecified,
                 _ => null,
             };
             return gender;

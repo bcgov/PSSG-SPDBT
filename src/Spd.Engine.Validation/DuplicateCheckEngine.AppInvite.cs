@@ -39,24 +39,24 @@ namespace Spd.Engine.Validation
         private bool CheckInvitationDuplicate(AppInviteDuplicateCheck query, Guid orgId, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return _dataverseContext.Spd_PortalInvitationSet.Any(invitation =>
+            return _dataverseContext.Spd_PortalInvitationSet.Where(invitation =>
                 invitation.Spd_OrganizationId != null &&
                 invitation.Spd_OrganizationId.Id == orgId &&
                 invitation.Spd_FirstName == query.FirstName &&
                 invitation.Spd_Surname == query.LastName &&
                 invitation.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ScreeningRequest &&
-                invitation.StateCode != Spd_PortalInvitation_StateCode.Inactive);
+                invitation.StateCode != Spd_PortalInvitation_StateCode.Inactive).FirstOrDefault() != null;
         }
 
         private bool CheckInviteApplicationDuplicate(AppInviteDuplicateCheck query, Guid orgId, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return _dataverseContext.Spd_ApplicationSet.Any(application =>
+            return _dataverseContext.Spd_ApplicationSet.Where(application =>
                 application.Spd_OrganizationId != null &&
                 application.Spd_OrganizationId.Id == orgId &&
                 application.Spd_FirstName == query.FirstName &&
                 application.Spd_LastName == query.LastName &&
-                application.StateCode != Spd_Application_StateCode.Inactive);
+                application.StateCode != Spd_Application_StateCode.Inactive).FirstOrDefault() != null;
         }
 
     }

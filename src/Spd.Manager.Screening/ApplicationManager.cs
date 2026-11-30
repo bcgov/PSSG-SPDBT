@@ -131,7 +131,7 @@ namespace Spd.Manager.Screening
             }
             var cmd = _mapper.Map<ApplicationCreateCmd>(request.ApplicationCreateRequest);
             cmd.CreatedByUserId = request.UserId;
-            Guid? applicationId = await _applicationRepository.AddApplicationAsync(cmd, ct);
+            Guid? applicationId = _applicationRepository.AddApplication(cmd, ct);
             if (applicationId.HasValue && spdTempFile != null)
             {
                 await _documentRepository.ManageAsync(new CreateDocumentCmd
@@ -441,7 +441,7 @@ namespace Spd.Manager.Screening
             else
             {
                 //no sharable clearance
-                Guid? applicationId = await _applicationRepository.AddApplicationAsync(cmd, ct);
+                Guid? applicationId = _applicationRepository.AddApplication(cmd, ct);
                 if (applicationId.HasValue)
                 {
                     result.ApplicationId = applicationId.Value;

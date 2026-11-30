@@ -44,7 +44,7 @@ namespace Spd.Resource.Repository.Contact
             .ForMember(d => d.FirstName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.FirstName)))
             .ForMember(d => d.LastName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.LastName)))
             .ForMember(d => d.Birthdate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.BirthDate)))
-            .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetOptionset<GenderEnum, Spd_Sex>(s.Gender)))
+            .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.Gender)))
             .ForMember(d => d.EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
             .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
             .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))

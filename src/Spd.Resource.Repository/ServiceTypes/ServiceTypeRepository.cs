@@ -18,24 +18,23 @@ internal class ServiceTypeRepository(DataverseContext ctx, IMapper mapper, IDist
             throw new ArgumentException("must be at leaset one qry parameter.");
         }
 
-        IEnumerable<Spd_ServiceType> servicetypes = await cache.GetAsync(
-            "spd_servicetypes",
-            ct => ValueTask.FromResult(_context.Spd_ServiceTypeSet.ToList()),
+        List<ServiceTypeResp> servicetypes = await cache.GetAsync(
+            "spd_servicetypes_v2",
+            ct => ValueTask.FromResult(mapper.Map<IEnumerable<ServiceTypeResp>>(_context.Spd_ServiceTypeSet.ToList()).ToList()),
             TimeSpan.FromMinutes(60),
             cancellationToken) ?? [];
 
         if (qry.ServiceTypeId != null)
         {
-            servicetypes = servicetypes.Where(s => s.Spd_ServiceTypeId == qry.ServiceTypeId);
+            servicetypes = servicetypes.Where(s => s.Id == qry.ServiceTypeId).ToList();
         }
         if (qry.ServiceTypeCode != null && DataverseContextLookupHelpers.ServiceTypeGuidDictionary.TryGetValue(qry.ServiceTypeCode.ToString()!, out Guid guid))
         {
-            servicetypes = servicetypes.Where(s => s.Spd_ServiceTypeId == guid);
+            servicetypes = servicetypes.Where(s => s.Id == guid).ToList();
         }
-        var list = mapper.Map<IEnumerable<ServiceTypeResp>>(servicetypes);
         return new ServiceTypeListResp
         {
-            Items = list
+            Items = servicetypes
         };
     }
 }

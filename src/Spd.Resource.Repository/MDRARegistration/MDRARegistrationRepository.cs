@@ -22,7 +22,7 @@ internal class MDRARegistrationRepository : IMDRARegistrationRepository
         Spd_OrgRegistration registration = _mapper.Map<Spd_OrgRegistration>(cmd);
         _context.AddObject(registration);
         LinkType(registration);
-        LinkTeam(DataverseConstants.Licensing_Client_Service_Team_Guid, registration);
+        LinkTeam(Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.Licensing_Client_Service_Team_Guid, registration);
         if (cmd.ExpiredLicenceId != null)
         {
             LinkExpiredLicence(cmd.ExpiredLicenceId.Value, registration);

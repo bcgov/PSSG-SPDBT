@@ -142,7 +142,11 @@ namespace Spd.Resource.Repository.Org
 
             IQueryable<Account> accounts = _dynaContext.AccountSet;
             if (!query.IncludeInactive)
+            {
+                var count = accounts.ToList();
+                var c = count.Count();
                 accounts = accounts.Where(a => a.StateCode != Account_StateCode.Inactive);
+            }
             if (query.OrgGuid != null)
                 accounts = accounts.Where(a => a.Spd_OrgGuid == query.OrgGuid.ToString());
             if (query.ParentOrgId != null)

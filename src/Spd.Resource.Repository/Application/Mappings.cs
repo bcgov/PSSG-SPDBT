@@ -1,10 +1,12 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
+using Microsoft.Xrm.Sdk;
 using Spd.Resource.Repository.ApplicationInvite;
 using Spd.Resource.Repository.Incident;
 using Spd.Resource.Repository.Payment;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse;
 using Spd.Utilities.Shared.Tools;
+using Spd.Utilities.Dataverse.EarlyBound;
+using CrmContact = Spd.Utilities.Dataverse.EarlyBound.Contact;
 
 namespace Spd.Resource.Repository.Application
 {
@@ -12,150 +14,220 @@ namespace Spd.Resource.Repository.Application
     {
         public Mappings()
         {
-            _ = CreateMap<ApplicationCreateCmd, spd_application>()
-            .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => Guid.NewGuid()))
-            .ForMember(d => d.spd_origin, opt => opt.MapFrom(s => (int)Enum.Parse<ApplicationOriginOptionSet>(s.OriginTypeCode.ToString())))
-            .ForMember(d => d.spd_firstname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
-            .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
-            .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
-            .ForMember(d => d.spd_lastname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
-            .ForMember(d => d.spd_emailaddress1, opt => opt.MapFrom(s => s.EmailAddress))
-            .ForMember(d => d.spd_dateofbirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
-            .ForMember(d => d.spd_phonenumber, opt => opt.MapFrom(s => s.PhoneNumber))
-            .ForMember(d => d.spd_bcdriverslicense, opt => opt.MapFrom(s => s.DriversLicense))
-            .ForMember(d => d.spd_birthplace, opt => opt.MapFrom(s => s.BirthPlace))
-            .ForMember(d => d.spd_contractedcompanyname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.ContractedCompanyName)))
-            .ForMember(d => d.spd_applicantsposition, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.JobTitle)))
-            .ForMember(d => d.spd_addressline1, opt => opt.MapFrom(s => s.AddressLine1))
-            .ForMember(d => d.spd_addressline2, opt => opt.MapFrom(s => s.AddressLine2))
-            .ForMember(d => d.spd_city, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.City)))
-            .ForMember(d => d.spd_postalcode, opt => opt.MapFrom(s => s.PostalCode))
-            .ForMember(d => d.spd_province, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Province)))
-            .ForMember(d => d.spd_country, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Country)))
-            .ForMember(d => d.spd_submittedon, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
-            .ForMember(d => d.spd_declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
-            .ForMember(d => d.spd_consent, opt => opt.MapFrom(s => s.AgreeToConsent))
-            .ForMember(d => d.spd_payer, opt => opt.MapFrom(s => (int)Enum.Parse<PayerPreferenceOptionSet>(s.PayeeType.ToString())))
-            .ForMember(d => d.spd_declarationdate, opt => opt.MapFrom(s => DateTime.Now))
-            .ForMember(d => d.spd_identityconfirmed, opt => opt.MapFrom(s => s.HaveVerifiedIdentity))
-            .ForMember(d => d.spd_screeningrequesttype, opt => opt.MapFrom(s => (int)Enum.Parse<ScreenTypeOptionSet>(s.ScreeningType.ToString())))
-            .ForMember(d => d.spd_sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetGender(s.GenderCode)))
-            .ForMember(d => d.spd_employeeid, opt => opt.MapFrom(s => s.EmployeeId))
-            .ForMember(d => d.spd_uploadid, opt => opt.MapFrom(s => s.UploadId))
-            .ForMember(d => d.statuscode, opt => opt.MapFrom(s => s.HaveVerifiedIdentity == true ? ApplicationStatusOptionSet.PaymentPending : ApplicationStatusOptionSet.ApplicantVerification));
+            _ = CreateMap<ApplicationCreateCmd, Spd_Application>()
+                .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(_ => Guid.NewGuid()))
+                .ForMember(d => d.Spd_Origin, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetOptionset<ApplicationOriginTypeEnum, Incident_CaseOriginCode>(s.OriginTypeCode)))
+                .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
+                .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
+                .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
+                .ForMember(d => d.Spd_LastName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
+                .ForMember(d => d.Spd_EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
+                .ForMember(d => d.Spd_DateOfBirth, opt => opt.MapFrom(s => GetDateTime(s.DateOfBirth)))
+                .ForMember(d => d.Spd_PhoneNumber, opt => opt.MapFrom(s => s.PhoneNumber))
+                .ForMember(d => d.Spd_BcDriversLicense, opt => opt.MapFrom(s => s.DriversLicense))
+                .ForMember(d => d.Spd_Birthplace, opt => opt.MapFrom(s => s.BirthPlace))
+                .ForMember(d => d.Spd_ContractedCompanyName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.ContractedCompanyName)))
+                .ForMember(d => d.Spd_ApplicantsPosition, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.JobTitle)))
+                .ForMember(d => d.Spd_AddressLine1, opt => opt.MapFrom(s => s.AddressLine1))
+                .ForMember(d => d.Spd_AddressLine2, opt => opt.MapFrom(s => s.AddressLine2))
+                .ForMember(d => d.Spd_City, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.City)))
+                .ForMember(d => d.Spd_PostalCode, opt => opt.MapFrom(s => s.PostalCode))
+                .ForMember(d => d.Spd_Province, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Province)))
+                .ForMember(d => d.Spd_Country, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Country)))
+                .ForMember(d => d.Spd_SubmittedOn, opt => opt.MapFrom(_ => DateTime.UtcNow))
+                .ForMember(d => d.Spd_Declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
+                .ForMember(d => d.Spd_Consent, opt => opt.MapFrom(s => s.AgreeToConsent))
+                .ForMember(d => d.Spd_Payer, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetOptionset<PayerPreferenceTypeCode, Spd_PayerType>(s.PayeeType)))
+                .ForMember(d => d.Spd_DeclarationDate, opt => opt.MapFrom(_ => DateTime.Now))
+                .ForMember(d => d.Spd_IdentityConfirmed, opt => opt.MapFrom(s => s.HaveVerifiedIdentity))
+                .ForMember(d => d.Spd_ScreeningRequestType, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetOptionset<ScreenTypeEnum, Spd_ScreeningRequestType>(s.ScreeningType)))
+                .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.GenderCode)))
+                .ForMember(d => d.Spd_EmployeeId, opt => opt.MapFrom(s => s.EmployeeId))
+                .ForMember(d => d.Spd_UploadId, opt => opt.MapFrom(s => s.UploadId))
+                .ForMember(d => d.StatusCode, opt => opt.MapFrom(s =>
+                    s.HaveVerifiedIdentity == true
+                        ? Spd_Application_StatusCode.PaymentPending
+                        : Spd_Application_StatusCode.ApplicantVerification))
+                .ForMember(d => d.StateCode, opt => opt.MapFrom(_ => Spd_Application_StateCode.Active))
+                .ForMember(d => d.Spd_OrganizationId, opt => opt.MapFrom(s =>
+                    new EntityReference(Account.EntityLogicalName, s.OrgId)))
+                .ForMember(d => d.Spd_ParentOrganizationId, opt => opt.MapFrom(s =>
+                    s.ParentOrgId.HasValue
+                        ? new EntityReference(Account.EntityLogicalName, s.ParentOrgId.Value)
+                        : null))
+                .ForMember(d => d.Spd_SubmittedBy, opt => opt.MapFrom(s =>
+                    s.CreatedByUserId != Guid.Empty
+                        ? new EntityReference(Spd_PortalUser.EntityLogicalName, s.CreatedByUserId)
+                        : null))
+                .ForMember(d => d.Spd_ServiceTypeId, opt => opt.MapFrom(s => GetServiceTypeReference(s.ServiceType)));
 
-            _ = CreateMap<AliasCreateCmd, spd_alias>()
-            .ForMember(d => d.spd_aliasid, opt => opt.MapFrom(s => Guid.NewGuid()))
-            .ForMember(d => d.spd_aliastype, opt => opt.MapFrom(s => AliasTypeOptionSet.FormerName))
-            .ForMember(d => d.spd_firstname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
-            .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
-            .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
-            .ForMember(d => d.spd_surname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)));
+            _ = CreateMap<AliasCreateCmd, Spd_Alias>()
+                .ForMember(d => d.Spd_AliasId, opt => opt.MapFrom(_ => Guid.NewGuid()))
+                .ForMember(d => d.Spd_AliasType, opt => opt.MapFrom(_ => Spd_AliasType.FormerName))
+                .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
+                .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
+                .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
+                .ForMember(d => d.Spd_Surname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)));
 
-            _ = CreateMap<ApplicationCreateCmd, contact>()
-            .ForMember(d => d.contactid, opt => opt.Ignore())
-            .ForMember(d => d.firstname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
-            .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
-            .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
-            .ForMember(d => d.lastname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
-            .ForMember(d => d.emailaddress1, opt => opt.MapFrom(s => s.EmailAddress))
-            .ForMember(d => d.jobtitle, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.JobTitle)))
-            .ForMember(d => d.spd_sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetGender(s.GenderCode)))
-            .ForMember(d => d.gendercode, opt => opt.Ignore())
-            .ForMember(d => d.birthdate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
-            .ForMember(d => d.telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
-            .ForMember(d => d.spd_bcdriverslicense, opt => opt.MapFrom(s => s.DriversLicense))
-            .ForMember(d => d.spd_birthplace, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.BirthPlace)))
-            .ForMember(d => d.address1_line1, opt => opt.MapFrom(s => s.AddressLine1))
-            .ForMember(d => d.address1_line2, opt => opt.MapFrom(s => s.AddressLine2))
-            .ForMember(d => d.address1_city, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.City)))
-            .ForMember(d => d.address1_postalcode, opt => opt.MapFrom(s => s.PostalCode))
-            .ForMember(d => d.address1_stateorprovince, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Province)))
-            .ForMember(d => d.address1_country, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Country)));
+            _ = CreateMap<ApplicationCreateCmd, CrmContact>()
+                .ForMember(d => d.ContactId, opt => opt.Ignore())
+                .ForMember(d => d.FirstName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
+                .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
+                .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
+                .ForMember(d => d.LastName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
+                .ForMember(d => d.EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
+                .ForMember(d => d.JobTitle, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.JobTitle)))
+                .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.GenderCode)))
+                .ForMember(d => d.GenderCode, opt => opt.Ignore())
+                .ForMember(d => d.Birthdate, opt => opt.MapFrom(s => GetDateTime(s.DateOfBirth)))
+                .ForMember(d => d.Telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
+                .ForMember(d => d.Spd_BcDriversLicense, opt => opt.MapFrom(s => s.DriversLicense))
+                .ForMember(d => d.Spd_Birthplace, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.BirthPlace)))
+                .ForMember(d => d.Address1_Line1, opt => opt.MapFrom(s => s.AddressLine1))
+                .ForMember(d => d.Address1_Line2, opt => opt.MapFrom(s => s.AddressLine2))
+                .ForMember(d => d.Address1_City, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.City)))
+                .ForMember(d => d.Address1_PostalCode, opt => opt.MapFrom(s => s.PostalCode))
+                .ForMember(d => d.Address1_StateOrProvince, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Province)))
+                .ForMember(d => d.Address1_Country, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Country)));
 
-            _ = CreateMap<spd_application, ApplicationResult>()
-            .ForMember(d => d.Id, opt => opt.MapFrom(s => s.spd_applicationid))
-            .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s._spd_organizationid_value))
-            .ForMember(d => d.ApplicationNumber, opt => opt.MapFrom(s => s.spd_name))
-            .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => s.spd_portalstatus == null ? null : ((ApplicationPortalStatus)s.spd_portalstatus.Value).ToString()))
-            .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.spd_firstname))
-            .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.spd_middlename1))
-            .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.spd_middlename2))
-            .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.spd_lastname))
-            .ForMember(d => d.JobTitle, opt => opt.MapFrom(s => s.spd_applicantsposition))
-            .ForMember(d => d.PayeeType, opt => opt.MapFrom(s => GetPayeeType(s.spd_payer)))
-            .ForMember(d => d.EmailAddress, opt => opt.MapFrom(s => s.spd_emailaddress1))
-            .ForMember(d => d.ContractedCompanyName, opt => opt.MapFrom(s => s.spd_contractedcompanyname))
-            .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateOnly(s.spd_dateofbirth)))
-            .ForMember(d => d.CreatedOn, opt => opt.MapFrom(s => s.createdon))
-            .ForMember(d => d.HaveVerifiedIdentity, opt => opt.MapFrom(s => s.spd_identityconfirmed))
-            .ForMember(d => d.CaseStatus, opt => opt.MapFrom(s => Enum.Parse<CaseStatusEnum>(s.spd_casestatus)))
-            .ForMember(d => d.CaseSubStatus, opt => opt.MapFrom(s => GetSubStatusEnum(s.spd_casesubstatus))) //dynamics put number there as string, for example 100000029
-            .ForMember(d => d.OrgName, opt => opt.MapFrom(s => s.spd_OrganizationId.name))
-            .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => GetServiceType(s._spd_servicetypeid_value)))
-            .ForMember(d => d.PaidOn, opt => opt.MapFrom(s => s.spd_paidon))
-            .ForMember(d => d.PaymentTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<PaymentTypeOptionSet, PaymentTypeEnum>(s.spd_paymenttype)))
-            .ForMember(d => d.ScreeningType, opt => opt.MapFrom(s => GetScreenType(s.spd_screeningrequesttype)))
-            .ForMember(d => d.NumberOfAttempts, opt => opt.MapFrom(s => s.spd_numberofattempts))
-            .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s._spd_applicantid_value));
+            _ = CreateMap<Spd_Application, ApplicationResult>()
+                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_ApplicationId ?? Guid.Empty))
+                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s.Spd_OrganizationId == null ? Guid.Empty : s.Spd_OrganizationId.Id))
+                .ForMember(d => d.ApplicationNumber, opt => opt.MapFrom(s => s.Spd_Name))
+                .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => GetPortalStatus(s.Spd_PortalStatus)))
+                .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.Spd_FirstName))
+                .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.Spd_MiddleName1))
+                .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.Spd_MiddleName2))
+                .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.Spd_LastName))
+                .ForMember(d => d.JobTitle, opt => opt.MapFrom(s => s.Spd_ApplicantsPosition))
+                .ForMember(d => d.PayeeType, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetEnum<Spd_PayerType, PayerPreferenceTypeCode>((int?)s.Spd_Payer)))
+                .ForMember(d => d.EmailAddress, opt => opt.MapFrom(s => s.Spd_EmailAddress1))
+                .ForMember(d => d.ContractedCompanyName, opt => opt.MapFrom(s => s.Spd_ContractedCompanyName))
+                .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => GetDateOnly(s.Spd_DateOfBirth)))
+                .ForMember(d => d.CreatedOn, opt => opt.MapFrom(s => GetDateTimeOffset(s.CreatedOn)))
+                .ForMember(d => d.HaveVerifiedIdentity, opt => opt.MapFrom(s => s.Spd_IdentityConfirmed))
+                .ForMember(d => d.CaseStatus, opt => opt.MapFrom(s => GetCaseStatus(s.Spd_CaseStatus)))
+                .ForMember(d => d.CaseSubStatus, opt => opt.MapFrom(s => GetSubStatusEnum(s.Spd_CaseSubStatus)))
+                .ForMember(d => d.OrgName, opt => opt.MapFrom(s => s.Spd_OrganizationId == null ? null : s.Spd_OrganizationId.Name))
+                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => GetServiceType(s.Spd_ServiceTypeId == null ? (Guid?)null : s.Spd_ServiceTypeId.Id)))
+                .ForMember(d => d.PaidOn, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_PaidOn)))
+                .ForMember(d => d.PaymentTypeCode, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetEnum<PaymentTypeOptionSet, PaymentTypeEnum>((int?)s.Spd_PaymentType)))
+                .ForMember(d => d.ScreeningType, opt => opt.MapFrom(s =>
+                    SharedMappingFuncs.GetEnum<Spd_ScreeningRequestType, ScreenTypeEnum>((int?)s.Spd_ScreeningRequestType)))
+                .ForMember(d => d.NumberOfAttempts, opt => opt.MapFrom(s => s.Spd_NumberOfAttempts))
+                .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Spd_ApplicantId == null ? (Guid?)null : s.Spd_ApplicantId.Id));
 
-            _ = CreateMap<spd_clearanceaccess, ClearanceAccessResp>()
-            .ForMember(d => d.Id, opt => opt.MapFrom(s => s.spd_clearanceaccessid))
-            .ForMember(d => d.FirstName, opt => opt.MapFrom(s => s.spd_applicantfirstname))
-            .ForMember(d => d.LastName, opt => opt.MapFrom(s => s.spd_applicantlastname))
-            .ForMember(d => d.Facility, opt => opt.MapFrom(s => s.spd_contractedcompanyname))
-            .ForMember(d => d.Email, opt => opt.MapFrom(s => s.spd_emailaddress1))
-            .ForMember(d => d.ExpiresOn, opt => opt.MapFrom(s => s.spd_expirydate))
-            .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s._spd_clearanceid_value))
-            .ForMember(d => d.ClearanceAccessNumber, opt => opt.MapFrom(s => s.spd_clearanceaccessnumber))
-            .ForMember(d => d.Status, opt => opt.MapFrom(s => ((ClearanceAccessStatusOptionSet)(s.statuscode)).ToString()));
+            _ = CreateMap<Spd_ClearanceAccess, ClearanceAccessResp>()
+                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_ClearanceAccessId ?? Guid.Empty))
+                .ForMember(d => d.FirstName, opt => opt.MapFrom(s => s.Spd_ApplicantFirstName))
+                .ForMember(d => d.LastName, opt => opt.MapFrom(s => s.Spd_ApplicantLastName))
+                .ForMember(d => d.Facility, opt => opt.MapFrom(s => s.Spd_ContractedCompanyName))
+                .ForMember(d => d.Email, opt => opt.MapFrom(s => s.Spd_EmailAddress1))
+                .ForMember(d => d.ExpiresOn, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_ExpiryDate)))
+                .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s.Spd_ClearanceId == null ? Guid.Empty : s.Spd_ClearanceId.Id))
+                .ForMember(d => d.ClearanceAccessNumber, opt => opt.MapFrom(s => s.Spd_ClearanceAccessNumber))
+                .ForMember(d => d.Status, opt => opt.MapFrom(s => s.StatusCode == null ? null : s.StatusCode.ToString()));
 
-            _ = CreateMap<spd_genericupload, BulkHistoryResp>()
-            .ForMember(d => d.Id, opt => opt.MapFrom(s => s.spd_genericuploadid))
-            .ForMember(d => d.BatchNumber, opt => opt.MapFrom(s => s.spd_batchnumber))
-            .ForMember(d => d.FileName, opt => opt.MapFrom(s => s.spd_filename))
-            .ForMember(d => d.UploadedDateTime, opt => opt.MapFrom(s => s.spd_datetimeuploaded))
-            .ForMember(d => d.UploadedByUserFullName, opt => opt.MapFrom(s => s.spd_UploadedBy.spd_fullname));
+            _ = CreateMap<Spd_GenericUpload, BulkHistoryResp>()
+                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_GenericUploadId ?? Guid.Empty))
+                .ForMember(d => d.BatchNumber, opt => opt.MapFrom(s => s.Spd_BatchNumber))
+                .ForMember(d => d.FileName, opt => opt.MapFrom(s => s.Spd_FileName))
+                .ForMember(d => d.UploadedDateTime, opt => opt.MapFrom(s => GetRequiredDateTimeOffset(s.Spd_DateTimeUploaded)))
+                .ForMember(d => d.UploadedByUserFullName, opt => opt.MapFrom(s => s.Spd_UploadedBy == null ? null : s.Spd_UploadedBy.Name));
 
-            _ = CreateMap<spd_clearance, ClearanceResp>()
-            .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s.spd_CaseID._spd_organizationid_value))
-            .ForMember(d => d.ApplicationId, opt => opt.MapFrom(s => s.spd_CaseID._spd_applicationid_value))
-            .ForMember(d => d.GrantedDate, opt => opt.MapFrom(s => s.spd_dategranted))
-            .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => s.spd_expirydate))
-            .ForMember(d => d.WorkWith, opt => opt.MapFrom(s => s.spd_workswith))
-            .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => DynamicsContextLookupHelpers.GetServiceTypeName(s._spd_servicetype_value)))
-            .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s.spd_clearanceid));
+            _ = CreateMap<Spd_Clearance, ClearanceResp>()
+                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s.Spd_Incident_Spd_Clearance == null ||
+                    s.Spd_Incident_Spd_Clearance.Spd_OrganizationId == null
+                        ? Guid.Empty
+                        : s.Spd_Incident_Spd_Clearance.Spd_OrganizationId.Id))
+                .ForMember(d => d.ApplicationId, opt => opt.MapFrom(s => s.Spd_Incident_Spd_Clearance == null ||
+                    s.Spd_Incident_Spd_Clearance.Spd_ApplicationId == null
+                        ? Guid.Empty
+                        : s.Spd_Incident_Spd_Clearance.Spd_ApplicationId.Id))
+                .ForMember(d => d.GrantedDate, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_DateGranted)))
+                .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_ExpiryDate)))
+                .ForMember(d => d.WorkWith, opt => opt.MapFrom(s => GetEmployeeInteractionCode(s.Spd_WorksWith)))
+                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s =>
+                    GetRequiredServiceType(s.Spd_ServiceType == null ? (Guid?)null : s.Spd_ServiceType.Id)))
+                .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s.Spd_ClearanceId ?? Guid.Empty));
         }
 
-        private static string? GetPayeeType(int? code)
-        {
-            if (code == null) return null;
-            return Enum.GetName(typeof(PayerPreferenceOptionSet), code);
-        }
+        private static DateTime? GetDateTime(DateOnly? value) =>
+            value.HasValue ? value.Value.ToDateTime(TimeOnly.MinValue) : null;
 
-        private static ServiceTypeEnum? GetServiceType(Guid? serviceTypeGuid)
-        {
-            if (serviceTypeGuid == null) return null;
-            return Enum.Parse<ServiceTypeEnum>(DynamicsContextLookupHelpers.GetServiceTypeName(serviceTypeGuid));
-        }
+        private static DateOnly? GetDateOnly(DateTime? value) =>
+            value.HasValue ? DateOnly.FromDateTime(value.Value) : null;
 
-        private static CaseSubStatusEnum? GetSubStatusEnum(string str)
+        private static DateTimeOffset? GetDateTimeOffset(DateTime? value)
         {
-            try
-            {
-                return Enum.Parse<CaseSubStatusEnum>(str, true); //ignore case
-            }
-            catch
-            {
+            if (!value.HasValue)
                 return null;
-            }
+
+            DateTime dateTime = value.Value;
+            if (dateTime.Kind == DateTimeKind.Unspecified)
+                dateTime = DateTime.SpecifyKind(dateTime, DateTimeKind.Utc);
+
+            return new DateTimeOffset(dateTime);
         }
 
-        private static ScreenTypeEnum GetScreenType(int? code)
+        private static DateTimeOffset GetRequiredDateTimeOffset(DateTime? value) =>
+            GetDateTimeOffset(value) ?? throw new InvalidOperationException("Generic upload timestamp is missing.");
+
+        private static EntityReference? GetServiceTypeReference(ServiceTypeEnum? serviceType)
         {
-            if (code == null) return ScreenTypeEnum.Staff;
-            return Enum.Parse<ScreenTypeEnum>(Enum.GetName(typeof(ScreenTypeOptionSet), code));
+            if (!serviceType.HasValue)
+                return null;
+
+            Guid? serviceTypeId = DataverseContextLookupHelpers.GetServiceTypeGuid(serviceType.Value.ToString());
+            return serviceTypeId.HasValue
+                ? new EntityReference(Spd_ServiceType.EntityLogicalName, serviceTypeId.Value)
+                : null;
         }
 
+        private static ServiceTypeEnum? GetServiceType(Guid? serviceTypeId)
+        {
+            if (!serviceTypeId.HasValue)
+                return null;
+
+            return Enum.Parse<ServiceTypeEnum>(DataverseContextLookupHelpers.GetServiceTypeName(serviceTypeId));
+        }
+
+        private static ServiceTypeEnum GetRequiredServiceType(Guid? serviceTypeId) =>
+            GetServiceType(serviceTypeId) ?? throw new InvalidOperationException("Clearance service type is missing.");
+
+        private static ApplicationPortalStatusEnum? GetPortalStatus(Spd_PortalStatus? status)
+        {
+            if (!status.HasValue)
+                return null;
+
+            return status.Value switch
+            {
+                Spd_PortalStatus.CompletedRiskFound => ApplicationPortalStatusEnum.RiskFound,
+                Spd_PortalStatus.ClosedNoApplicantConsent => ApplicationPortalStatusEnum.ClosedNoConsent,
+                _ => Enum.Parse<ApplicationPortalStatusEnum>(status.Value.ToString())
+            };
+        }
+
+        private static CaseStatusEnum? GetCaseStatus(string? status) =>
+            Enum.TryParse(status, true, out CaseStatusEnum result) ? result : null;
+
+        private static CaseSubStatusEnum? GetSubStatusEnum(string? status) =>
+            Enum.TryParse(status, true, out CaseSubStatusEnum result) ? result : null;
+
+        private static EmployeeInteractionTypeCode? GetEmployeeInteractionCode(Spd_OrganizationClientBase? code) =>
+            code switch
+            {
+                Spd_OrganizationClientBase.Children => EmployeeInteractionTypeCode.Children,
+                Spd_OrganizationClientBase.VulnerableAdults => EmployeeInteractionTypeCode.Adults,
+                Spd_OrganizationClientBase.ChildrenAndVulnerableAdults => EmployeeInteractionTypeCode.ChildrenAndAdults,
+                _ => null
+            };
     }
 }

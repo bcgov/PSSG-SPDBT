@@ -1,3 +1,4 @@
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Spd.Utilities.Dataverse;
@@ -11,7 +12,7 @@ using Task = System.Threading.Tasks.Task;
 namespace Spd.Resource.Repository.Application;
 internal partial class ApplicationRepository : IApplicationRepository
 {
-    public async Task<Guid?> AddApplicationAsync(ApplicationCreateCmd createApplicationCmd, CancellationToken ct)
+    public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd, CancellationToken ct)
     {
         Spd_Application? application = null;
         Account? org = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.OrgId).FirstOrDefault();
@@ -46,11 +47,11 @@ internal partial class ApplicationRepository : IApplicationRepository
 
         if (serviceTeam != null)
         {
-            application = await CreateAppAsync(createApplicationCmd, org, user, serviceTeam, servicetype, parentOrg);
+            application = CreateApp(createApplicationCmd, org, user, serviceTeam, servicetype, parentOrg);
             _context.SaveChanges();
         }
 
-        return await Task.FromResult(application?.Spd_ApplicationId);
+        return application?.Spd_ApplicationId;
     }
 
     public async Task<ApplicationListResp> QueryAsync(ApplicationListQry query, CancellationToken cancellationToken)
@@ -61,17 +62,26 @@ internal partial class ApplicationRepository : IApplicationRepository
         IQueryable<Spd_Application> applications = _context.Spd_ApplicationSet;
 
         if (query.FilterBy?.OrgId != null)
+        {
             applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == query.FilterBy.OrgId);
+            var x = applications.ToList();
+        }
 
         if (query.FilterBy?.ParentOrgId != null)
-            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
+        {
 
+
+            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
+            var x1 = applications.ToList();
+        }
         if (query.FilterBy?.ApplicationPortalStatus != null && query.FilterBy.ApplicationPortalStatus.Any())
         {
             var statuses = query.FilterBy.ApplicationPortalStatus.Select(s => Enum.Parse<Spd_PortalStatus>(s.ToString())).ToList();
-            applications = applications.Where(a => a.Spd_PortalStatus != null && statuses.Contains(a.Spd_PortalStatus.Value));
+            applications = applications.ToList()
+                .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
+                .AsQueryable();
         }
-
+        var x3 = applications.ToList();
         if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrEmailOrAppIdContains))
         {
             string search = query.FilterBy.NameOrEmailOrAppIdContains;
@@ -82,7 +92,7 @@ internal partial class ApplicationRepository : IApplicationRepository
                 (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
                 (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
         }
-
+        var x4 = applications.ToList();
         if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrAppIdContains))
         {
             string search = query.FilterBy.NameOrAppIdContains;
@@ -124,7 +134,7 @@ internal partial class ApplicationRepository : IApplicationRepository
 
         List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
         applications = applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
-
+        var x5 =  applications.ToList();
         applications = query.SortBy switch
         {
             { SubmittedDateDesc: false } => applications.OrderBy(a => a.CreatedOn),
@@ -501,7 +511,7 @@ internal partial class ApplicationRepository : IApplicationRepository
     }
 
     //note: any change in this function, the operation number also needs to change in AddBulkAppsAsync
-    private async Task<Spd_Application> CreateAppAsync(
+    private Spd_Application CreateApp(
         ApplicationCreateCmd createApplicationCmd,
         Account org,
         Spd_PortalUser? user,
@@ -512,6 +522,7 @@ internal partial class ApplicationRepository : IApplicationRepository
         Spd_Application app = new Spd_Application
         {
             Spd_ApplicationId = Guid.NewGuid(),
+            Spd_Origin = SharedMappingFuncs.GetOptionset<ApplicationOriginTypeEnum, Incident_CaseOriginCode>(createApplicationCmd.OriginTypeCode),
             Spd_OrganizationId = org.ToEntityReference(),
             Spd_SubmittedBy = user?.ToEntityReference(),
             OwnerId = team.ToEntityReference(),
@@ -524,13 +535,27 @@ internal partial class ApplicationRepository : IApplicationRepository
             Spd_EmailAddress1 = createApplicationCmd.EmailAddress,
             Spd_EmployeeId = createApplicationCmd.EmployeeId,
             Spd_UploadId = createApplicationCmd.UploadId,
+            Spd_Birthplace = createApplicationCmd.BirthPlace,
             Spd_DateOfBirth = createApplicationCmd.DateOfBirth.HasValue ? new DateTime(createApplicationCmd.DateOfBirth.Value.Year, createApplicationCmd.DateOfBirth.Value.Month, createApplicationCmd.DateOfBirth.Value.Day) : null,
             StateCode = Spd_Application_StateCode.Active,
             StatusCode = createApplicationCmd.HaveVerifiedIdentity == true ? Spd_Application_StatusCode.PaymentPending : Spd_Application_StatusCode.ApplicantVerification,
-            Spd_IdentityConfirmed = createApplicationCmd.HaveVerifiedIdentity
+            Spd_IdentityConfirmed = createApplicationCmd.HaveVerifiedIdentity,
+            Spd_ContractedCompanyName = createApplicationCmd.ContractedCompanyName,
+            Spd_ApplicantsPosition = createApplicationCmd.JobTitle,
+            Spd_Declaration = createApplicationCmd.AgreeToCompleteAndAccurate,
+            Spd_Consent = createApplicationCmd.AgreeToConsent,
+            Spd_DeclarationDate = createApplicationCmd.AgreeToCompleteAndAccurate == true ? DateTime.Now: null,
+            Spd_AddressLine1 = createApplicationCmd.AddressLine1,
+            Spd_AddressLine2 = createApplicationCmd.AddressLine2,
+            Spd_City = createApplicationCmd.City,
+            Spd_Province = createApplicationCmd.Province,
+            Spd_PostalCode = createApplicationCmd.PostalCode,
+            Spd_Country = createApplicationCmd.Country,
+            Spd_Sex = (Spd_Sex)createApplicationCmd.GenderCode,
+            Spd_PhoneNumber = createApplicationCmd.PhoneNumber,
+            Spd_SubmittedOn = DateTime.Now,
+            //Spd_WorksWith = GetOrganizationClientBase(createApplicationCmd.))
         };
-
-        _context.AddObject(app);
 
         EbContact? contact;
         if (createApplicationCmd.CreatedByApplicantBcscId != null)
@@ -551,7 +576,8 @@ internal partial class ApplicationRepository : IApplicationRepository
             }
         }
 
-        return await Task.FromResult(app);
+        _context.AddObject(app);
+        return app;
     }
 
     private EbContact ProcessContactWithBcscApplicant(ApplicationCreateCmd createApplicationCmd)
@@ -569,9 +595,9 @@ internal partial class ApplicationRepository : IApplicationRepository
                 Spd_UserGuid = createApplicationCmd.CreatedByApplicantBcscId,
                 Spd_Type = Spd_IdentityProvider.BcServicesCard
             };
-            _context.AddObject(identity);
             var contact = AddContact(createApplicationCmd);
             identity.Spd_ContactId = contact.ToEntityReference();
+            _context.AddObject(identity);
             return contact;
         }
         else
@@ -633,6 +659,16 @@ internal partial class ApplicationRepository : IApplicationRepository
             alias.Spd_ContactId = contact.ToEntityReference();
             _context.AddObject(alias);
         }
+    }
+    private static Spd_OrganizationClientBase? GetOrganizationClientBase(EmployeeInteractionTypeCode? code)
+    {
+        return code switch
+        {
+            EmployeeInteractionTypeCode.Children => Spd_OrganizationClientBase.Children,
+            EmployeeInteractionTypeCode.Adults => Spd_OrganizationClientBase.VulnerableAdults,
+            EmployeeInteractionTypeCode.ChildrenAndAdults => Spd_OrganizationClientBase.ChildrenAndVulnerableAdults,
+            _ => null
+        };
     }
 }
 
