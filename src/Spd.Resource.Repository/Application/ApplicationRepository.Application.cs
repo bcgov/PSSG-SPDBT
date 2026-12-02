@@ -15,7 +15,7 @@ using Task = System.Threading.Tasks.Task;
 namespace Spd.Resource.Repository.Application;
 internal partial class ApplicationRepository : IApplicationRepository
 {
-    public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd, CancellationToken ct)
+    public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd)
     {
         Spd_Application? application = null;
         Account? org = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.OrgId).FirstOrDefault();
@@ -599,27 +599,54 @@ internal partial class ApplicationRepository : IApplicationRepository
 
     private static List<Spd_Application> FilterApplication(IEnumerable<Spd_Application> applications, ApplicationListQry query)
     {
-        if (query.FilterBy?.OrgId != null)
+        AppFilterBy? filter = query.FilterBy;
+
+        IEnumerable<Spd_Application> filtered = ApplyOrganizationFilters(applications, filter);
+        filtered = ApplyPortalStatusFilter(filtered, filter);
+        filtered = ApplySearchFilters(filtered, filter);
+        filtered = ApplyPaymentAndPayerFilters(filtered, filter);
+        filtered = ApplyDateAndDelegateFilters(filtered, filter);
+        filtered = ApplyScreeningServiceTypeFilter(filtered);
+
+        return ApplySorting(filtered, query.SortBy).ToList();
+    }
+
+    private static IEnumerable<Spd_Application> ApplyOrganizationFilters(IEnumerable<Spd_Application> applications, AppFilterBy? filter)
+    {
+        if (filter?.OrgId != null)
         {
-            applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == query.FilterBy.OrgId);
+            applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == filter.OrgId);
         }
 
-        if (query.FilterBy?.ParentOrgId != null)
+        if (filter?.ParentOrgId != null)
         {
-
-
-            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
+            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == filter.ParentOrgId);
         }
-        if (query.FilterBy?.ApplicationPortalStatus != null && query.FilterBy.ApplicationPortalStatus.Any())
+
+        return applications;
+    }
+
+    private static IEnumerable<Spd_Application> ApplyPortalStatusFilter(IEnumerable<Spd_Application> applications, AppFilterBy? filter)
+    {
+        if (filter?.ApplicationPortalStatus?.Any() != true)
         {
-            var statuses = query.FilterBy.ApplicationPortalStatus.Select(s => Enum.Parse<Spd_PortalStatus>(s.ToString())).ToList();
-            applications = applications.ToList()
-                .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
-                .AsQueryable();
+            return applications;
         }
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrEmailOrAppIdContains))
+
+        HashSet<Spd_PortalStatus> statuses = filter.ApplicationPortalStatus
+            .Select(s => Enum.Parse<Spd_PortalStatus>(s.ToString()))
+            .ToHashSet();
+
+        return applications
+            .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
+            .ToList();
+    }
+
+    private static IEnumerable<Spd_Application> ApplySearchFilters(IEnumerable<Spd_Application> applications, AppFilterBy? filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter?.NameOrEmailOrAppIdContains))
         {
-            string search = query.FilterBy.NameOrEmailOrAppIdContains;
+            string search = filter.NameOrEmailOrAppIdContains;
             applications = applications.Where(a =>
                 (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
                 (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
@@ -627,9 +654,10 @@ internal partial class ApplicationRepository : IApplicationRepository
                 (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
                 (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
         }
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrAppIdContains))
+
+        if (!string.IsNullOrWhiteSpace(filter?.NameOrAppIdContains))
         {
-            string search = query.FilterBy.NameOrAppIdContains;
+            string search = filter.NameOrAppIdContains;
             applications = applications.Where(a =>
                 (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
                 (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
@@ -637,38 +665,61 @@ internal partial class ApplicationRepository : IApplicationRepository
                 (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
         }
 
-        if (query.FilterBy?.Paid != null)
+        return applications;
+    }
+
+    private static IEnumerable<Spd_Application> ApplyPaymentAndPayerFilters(IEnumerable<Spd_Application> applications, AppFilterBy? filter)
+    {
+        if (filter?.Paid is bool isPaid)
         {
-            if (query.FilterBy.Paid.Value)
-                applications = applications.Where(a => a.Spd_PaidOn != null);
-            else
-                applications = applications.Where(a => a.StatusCode == Spd_Application_StatusCode.PaymentPending);
+            applications = isPaid
+                ? applications.Where(a => a.Spd_PaidOn != null)
+                : applications.Where(a => a.StatusCode == Spd_Application_StatusCode.PaymentPending);
         }
 
-        if (query.FilterBy?.PayerType != null)
+        if (filter?.PayerType != null)
         {
-            var payer = Enum.Parse<Spd_PayerType>(query.FilterBy.PayerType.ToString());
+            Spd_PayerType payer = Enum.Parse<Spd_PayerType>(filter.PayerType.ToString());
             applications = applications.Where(a => a.Spd_Payer == payer);
         }
 
-        if (query.FilterBy?.FromDateTime != null)
+        return applications;
+    }
+
+    private static IEnumerable<Spd_Application> ApplyDateAndDelegateFilters(IEnumerable<Spd_Application> applications, AppFilterBy? filter)
+    {
+        if (filter?.FromDateTime != null)
         {
-            DateTime from = query.FilterBy.FromDateTime.Value.UtcDateTime;
+            DateTime from = filter.FromDateTime.Value.UtcDateTime;
             applications = applications.Where(a => a.CreatedOn >= from);
         }
 
-        if (query.FilterBy?.ToDateTime != null)
+        if (filter?.ToDateTime != null)
         {
-            DateTime to = query.FilterBy.ToDateTime.Value.AddDays(1).UtcDateTime;
+            DateTime to = filter.ToDateTime.Value.AddDays(1).UtcDateTime;
             applications = applications.Where(a => a.CreatedOn < to);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.DelegatePortalUserId))
-            applications = applications.Where(a => a.Spd_DelegateId == query.FilterBy.DelegatePortalUserId);
+        if (!string.IsNullOrWhiteSpace(filter?.DelegatePortalUserId))
+        {
+            applications = applications.Where(a => a.Spd_DelegateId == filter.DelegatePortalUserId);
+        }
 
-        List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
-        applications = applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
-        applications = query.SortBy switch
+        return applications;
+    }
+
+    private static IEnumerable<Spd_Application> ApplyScreeningServiceTypeFilter(IEnumerable<Spd_Application> applications)
+    {
+        List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes
+            .Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString()))
+            .ToList();
+
+        return applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
+    }
+
+    private static IOrderedEnumerable<Spd_Application> ApplySorting(IEnumerable<Spd_Application> applications, AppSortBy? sortBy)
+    {
+        return sortBy switch
         {
             { SubmittedDateDesc: false } => applications.OrderBy(a => a.CreatedOn),
             { NameDesc: true } => applications.OrderByDescending(a => a.Spd_FullName),
@@ -678,8 +729,6 @@ internal partial class ApplicationRepository : IApplicationRepository
             { PaidAndSubmittedOnDesc: true } => applications.OrderByDescending(a => a.Spd_PaidOn).ThenByDescending(a => a.CreatedOn),
             _ => applications.OrderByDescending(a => a.CreatedOn)
         };
-
-        return applications.ToList();
     }
 }
 

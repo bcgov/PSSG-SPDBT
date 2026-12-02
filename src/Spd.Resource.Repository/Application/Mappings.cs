@@ -48,21 +48,11 @@ namespace Spd.Resource.Repository.Application
                     SharedMappingFuncs.GetSpdSex(s.GenderCode)))
                 .ForMember(d => d.Spd_EmployeeId, opt => opt.MapFrom(s => s.EmployeeId))
                 .ForMember(d => d.Spd_UploadId, opt => opt.MapFrom(s => s.UploadId))
-                .ForMember(d => d.StatusCode, opt => opt.MapFrom(s =>
-                    s.HaveVerifiedIdentity == true
-                        ? Spd_Application_StatusCode.PaymentPending
-                        : Spd_Application_StatusCode.ApplicantVerification))
+                .ForMember(d => d.StatusCode, opt => opt.MapFrom(s => GetInitialStatusCode(s.HaveVerifiedIdentity)))
                 .ForMember(d => d.StateCode, opt => opt.MapFrom(_ => Spd_Application_StateCode.Active))
-                .ForMember(d => d.Spd_OrganizationId, opt => opt.MapFrom(s =>
-                    new EntityReference(Account.EntityLogicalName, s.OrgId)))
-                .ForMember(d => d.Spd_ParentOrganizationId, opt => opt.MapFrom(s =>
-                    s.ParentOrgId.HasValue
-                        ? new EntityReference(Account.EntityLogicalName, s.ParentOrgId.Value)
-                        : null))
-                .ForMember(d => d.Spd_SubmittedBy, opt => opt.MapFrom(s =>
-                    s.CreatedByUserId != Guid.Empty
-                        ? new EntityReference(Spd_PortalUser.EntityLogicalName, s.CreatedByUserId)
-                        : null))
+                .ForMember(d => d.Spd_OrganizationId, opt => opt.MapFrom(s => CreateOrganizationReference(s.OrgId)))
+                .ForMember(d => d.Spd_ParentOrganizationId, opt => opt.MapFrom(s => CreateParentOrganizationReference(s.ParentOrgId)))
+                .ForMember(d => d.Spd_SubmittedBy, opt => opt.MapFrom(s => CreateSubmittedByReference(s.CreatedByUserId)))
                 .ForMember(d => d.Spd_ServiceTypeId, opt => opt.MapFrom(s => GetServiceTypeReference(s.ServiceType)));
 
             _ = CreateMap<AliasCreateCmd, Spd_Alias>()
@@ -97,7 +87,7 @@ namespace Spd.Resource.Repository.Application
 
             _ = CreateMap<Spd_Application, ApplicationResult>()
                 .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_ApplicationId ?? Guid.Empty))
-                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s.Spd_OrganizationId == null ? Guid.Empty : s.Spd_OrganizationId.Id))
+                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => GetReferenceIdOrEmpty(s.Spd_OrganizationId)))
                 .ForMember(d => d.ApplicationNumber, opt => opt.MapFrom(s => s.Spd_Name))
                 .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => GetPortalStatus(s.Spd_PortalStatus)))
                 .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.Spd_FirstName))
@@ -114,15 +104,15 @@ namespace Spd.Resource.Repository.Application
                 .ForMember(d => d.HaveVerifiedIdentity, opt => opt.MapFrom(s => s.Spd_IdentityConfirmed))
                 .ForMember(d => d.CaseStatus, opt => opt.MapFrom(s => GetCaseStatus(s.Spd_CaseStatus)))
                 .ForMember(d => d.CaseSubStatus, opt => opt.MapFrom(s => GetSubStatusEnum(s.Spd_CaseSubStatus)))
-                .ForMember(d => d.OrgName, opt => opt.MapFrom(s => s.Spd_OrganizationId == null ? null : s.Spd_OrganizationId.Name))
-                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => GetServiceType(s.Spd_ServiceTypeId == null ? (Guid?)null : s.Spd_ServiceTypeId.Id)))
+                .ForMember(d => d.OrgName, opt => opt.MapFrom(s => GetReferenceName(s.Spd_OrganizationId)))
+                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => GetServiceType(GetNullableReferenceId(s.Spd_ServiceTypeId))))
                 .ForMember(d => d.PaidOn, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_PaidOn)))
                 .ForMember(d => d.PaymentTypeCode, opt => opt.MapFrom(s =>
                     SharedMappingFuncs.GetEnum<PaymentTypeOptionSet, PaymentTypeEnum>((int?)s.Spd_PaymentType)))
                 .ForMember(d => d.ScreeningType, opt => opt.MapFrom(s =>
                     SharedMappingFuncs.GetEnum<Spd_ScreeningRequestType, ScreenTypeEnum>((int?)s.Spd_ScreeningRequestType)))
                 .ForMember(d => d.NumberOfAttempts, opt => opt.MapFrom(s => s.Spd_NumberOfAttempts))
-                .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Spd_ApplicantId == null ? (Guid?)null : s.Spd_ApplicantId.Id));
+                .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => GetNullableReferenceId(s.Spd_ApplicantId)));
 
             _ = CreateMap<Spd_ClearanceAccess, ClearanceAccessResp>()
                 .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_ClearanceAccessId ?? Guid.Empty))
@@ -131,33 +121,58 @@ namespace Spd.Resource.Repository.Application
                 .ForMember(d => d.Facility, opt => opt.MapFrom(s => s.Spd_ContractedCompanyName))
                 .ForMember(d => d.Email, opt => opt.MapFrom(s => s.Spd_EmailAddress1))
                 .ForMember(d => d.ExpiresOn, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_ExpiryDate)))
-                .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s.Spd_ClearanceId == null ? Guid.Empty : s.Spd_ClearanceId.Id))
+                .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => GetReferenceIdOrEmpty(s.Spd_ClearanceId)))
                 .ForMember(d => d.ClearanceAccessNumber, opt => opt.MapFrom(s => s.Spd_ClearanceAccessNumber))
-                .ForMember(d => d.Status, opt => opt.MapFrom(s => s.StatusCode == null ? null : s.StatusCode.ToString()));
+                .ForMember(d => d.Status, opt => opt.MapFrom(s => GetStatusCodeString(s.StatusCode)));
 
             _ = CreateMap<Spd_GenericUpload, BulkHistoryResp>()
                 .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_GenericUploadId ?? Guid.Empty))
                 .ForMember(d => d.BatchNumber, opt => opt.MapFrom(s => s.Spd_BatchNumber))
                 .ForMember(d => d.FileName, opt => opt.MapFrom(s => s.Spd_FileName))
                 .ForMember(d => d.UploadedDateTime, opt => opt.MapFrom(s => GetRequiredDateTimeOffset(s.Spd_DateTimeUploaded)))
-                .ForMember(d => d.UploadedByUserFullName, opt => opt.MapFrom(s => s.Spd_UploadedBy == null ? null : s.Spd_UploadedBy.Name));
+                .ForMember(d => d.UploadedByUserFullName, opt => opt.MapFrom(s => GetReferenceName(s.Spd_UploadedBy)));
 
             _ = CreateMap<Spd_Clearance, ClearanceResp>()
-                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s.Spd_Incident_Spd_Clearance == null ||
-                    s.Spd_Incident_Spd_Clearance.Spd_OrganizationId == null
-                        ? Guid.Empty
-                        : s.Spd_Incident_Spd_Clearance.Spd_OrganizationId.Id))
-                .ForMember(d => d.ApplicationId, opt => opt.MapFrom(s => s.Spd_Incident_Spd_Clearance == null ||
-                    s.Spd_Incident_Spd_Clearance.Spd_ApplicationId == null
-                        ? Guid.Empty
-                        : s.Spd_Incident_Spd_Clearance.Spd_ApplicationId.Id))
+                .ForMember(d => d.OrgId, opt => opt.MapFrom(s => GetOrgIdFromRelatedIncident(s.Spd_Incident_Spd_Clearance)))
+                .ForMember(d => d.ApplicationId, opt => opt.MapFrom(s => GetApplicationIdFromRelatedIncident(s.Spd_Incident_Spd_Clearance)))
                 .ForMember(d => d.GrantedDate, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_DateGranted)))
                 .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => GetDateTimeOffset(s.Spd_ExpiryDate)))
                 .ForMember(d => d.WorkWith, opt => opt.MapFrom(s => GetEmployeeInteractionCode(s.Spd_WorksWith)))
-                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s =>
-                    GetRequiredServiceType(s.Spd_ServiceType == null ? (Guid?)null : s.Spd_ServiceType.Id)))
+                .ForMember(d => d.ServiceType, opt => opt.MapFrom(s => GetRequiredServiceType(GetNullableReferenceId(s.Spd_ServiceType))))
                 .ForMember(d => d.ClearanceId, opt => opt.MapFrom(s => s.Spd_ClearanceId ?? Guid.Empty));
         }
+
+        private static Spd_Application_StatusCode GetInitialStatusCode(bool? haveVerifiedIdentity) =>
+            haveVerifiedIdentity == true
+                ? Spd_Application_StatusCode.PaymentPending
+                : Spd_Application_StatusCode.ApplicantVerification;
+
+        private static EntityReference CreateOrganizationReference(Guid orgId) =>
+            new(Account.EntityLogicalName, orgId);
+
+        private static EntityReference? CreateParentOrganizationReference(Guid? parentOrgId) =>
+            parentOrgId.HasValue
+                ? new EntityReference(Account.EntityLogicalName, parentOrgId.Value)
+                : null;
+
+        private static EntityReference? CreateSubmittedByReference(Guid createdByUserId) =>
+            createdByUserId != Guid.Empty
+                ? new EntityReference(Spd_PortalUser.EntityLogicalName, createdByUserId)
+                : null;
+
+        private static Guid GetReferenceIdOrEmpty(EntityReference? reference) => reference?.Id ?? Guid.Empty;
+
+        private static Guid? GetNullableReferenceId(EntityReference? reference) => reference?.Id;
+
+        private static string? GetReferenceName(EntityReference? reference) => reference?.Name;
+
+        private static string? GetStatusCodeString(object? statusCode) => statusCode?.ToString();
+
+        private static Guid GetOrgIdFromRelatedIncident(Incident? incident) =>
+            incident?.Spd_OrganizationId?.Id ?? Guid.Empty;
+
+        private static Guid GetApplicationIdFromRelatedIncident(Incident? incident) =>
+            incident?.Spd_ApplicationId?.Id ?? Guid.Empty;
 
         private static DateTime? GetDateTime(DateOnly? value) =>
             value.HasValue ? value.Value.ToDateTime(TimeOnly.MinValue) : null;

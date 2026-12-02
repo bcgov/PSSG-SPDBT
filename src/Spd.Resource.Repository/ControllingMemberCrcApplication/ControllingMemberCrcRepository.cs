@@ -146,8 +146,11 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
             app.Spd_ApplicantId = contact.ToEntityReference();
 
             //link bizContact with contact
-            bizContact.Spd_ContactId = contact.ToEntityReference();
-            _context.UpdateObject(bizContact);
+            if (bizContact != null)
+            {
+                bizContact.Spd_ContactId = contact.ToEntityReference();
+                _context.UpdateObject(bizContact);
+            }
 
             //link to biz
             Account? account = _context.AccountSet

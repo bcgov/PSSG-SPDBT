@@ -15,7 +15,7 @@ public partial interface IApplicationRepository
         ServiceTypeEnum.PE_CRC_VS,
         ServiceTypeEnum.PE_CRC
     };
-    public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd, CancellationToken cancellationToken);
+    public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd);
     public Task ProcessAppWithSharableClearanceAsync(ApplicationCreateCmd createApplicationCmd, CancellationToken cancellationToken);
     public Task<bool> CheckApplicationDuplicateAsync(SearchApplicationQry searchApplicationQry, CancellationToken cancellationToken);
     public Task<ApplicationListResp> QueryAsync(ApplicationListQry query, CancellationToken cancellationToken);
