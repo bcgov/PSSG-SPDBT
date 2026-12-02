@@ -70,7 +70,7 @@ public class BizPortalUserController : SpdControllerBase
     /// <param name="userId"></param>
     /// <param name="bizPortalUserUpdateRequest"></param>
     /// <returns></returns>
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     [Route("api/business/{bizId}/portal-users/{userId}")]
     [HttpPut]
     public async Task<BizPortalUserResponse> Put([FromRoute] Guid bizId, [FromRoute] Guid userId, [FromBody][Required] BizPortalUserUpdateRequest bizPortalUserUpdateRequest)
@@ -92,7 +92,7 @@ public class BizPortalUserController : SpdControllerBase
     /// </summary>
     /// <param name="bizId"></param>
     /// <returns></returns>
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     [Route("api/business/{bizId}/portal-users")]
     [HttpGet]
     public async Task<BizPortalUserListResponse> GetBizPortalUserList([FromRoute] Guid bizId)
@@ -105,7 +105,7 @@ public class BizPortalUserController : SpdControllerBase
     /// </summary>
     /// <param name="bizId"></param>
     /// <returns></returns>
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     [Route("api/business/{bizId}/portal-users/{userId}")]
     [HttpGet]
     public async Task<BizPortalUserResponse> Get([FromRoute] Guid bizId, Guid userId)

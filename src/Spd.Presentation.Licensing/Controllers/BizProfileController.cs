@@ -31,7 +31,7 @@ public class BizProfileController : SpdControllerBase
     /// <param name="ct"></param>
     /// <returns></returns>
     [Route("api/biz/{id}")]
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     [HttpGet]
     public async Task<BizProfileResponse> GetProfile([FromRoute] Guid id, CancellationToken ct)
     {
@@ -46,7 +46,7 @@ public class BizProfileController : SpdControllerBase
     /// <param name="ct"></param>
     /// <returns></returns>
     [Route("api/biz/{bizId}")]
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     [HttpPut]
     public async Task<Guid> UpdateBizProfile([FromRoute] string bizId, BizProfileUpdateRequest request, CancellationToken ct)
     {
@@ -70,7 +70,7 @@ public class BizProfileController : SpdControllerBase
     [FeaturesEnabled("EnableSecurityBusinessMergeFeatures", true)]
     [Route("api/biz/merge/{oldBizId}/{newBizId}")]
     [HttpGet]
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
     public async Task<IActionResult> MergeBizs([FromRoute] Guid oldBizId, [FromRoute] Guid newBizId)
     {
         await _mediator.Send(new BizMergeCommand(oldBizId, newBizId));

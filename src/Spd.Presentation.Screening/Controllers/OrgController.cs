@@ -37,7 +37,7 @@ namespace Spd.Presentation.Screening.Controllers
 
         [Route("api/orgs/{orgId}")]
         [HttpGet]
-        [AllowAnonymous]
+        [Authorize(Policy = "OnlyBCeID", Roles = "Primary,Contact")]
         public async Task<OrgResponse> Get([FromRoute] Guid orgId)
         {
             return await _mediator.Send(new OrgGetQuery(orgId));
