@@ -8,7 +8,7 @@ namespace Spd.Resource.Repository.Incident
         public Mappings()
         {
             CreateMap<global::Spd.Utilities.Dataverse.EarlyBound.Incident, IncidentResp>()
-                .ConvertUsing(src => new IncidentResp
+                .ConvertUsing((src, destination, context) => new IncidentResp
                 {
                     ApplicationId = src.Spd_ApplicationId != null ? src.Spd_ApplicationId.Id : Guid.Empty,
                     IncidentId = src.IncidentId ?? Guid.Empty,

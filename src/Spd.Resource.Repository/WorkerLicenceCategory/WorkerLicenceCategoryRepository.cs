@@ -17,7 +17,7 @@ internal class WorkerLicenceCategoryRepository(DataverseContext ctx, IMapper map
         }
 
         IEnumerable<Spd_LicenceCategory> categories = await cache.GetAsync(
-            "spd_licencecategory",
+            "spd_licencecategory_v2",
             ct => ValueTask.FromResult(_context.Spd_LicenceCategorySet.ToList()),
             TimeSpan.FromMinutes(10),
             cancellationToken) ?? [];
