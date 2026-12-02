@@ -48,7 +48,7 @@ public class BizPortalUserController : SpdControllerBase
     /// </summary>
     /// <param name="bizId"></param>
     /// <returns></returns>
-    //[Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager")]
+    [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager")]
     [Route("api/business/{bizId}/portal-users")]
     [HttpPost]
     public async Task<BizPortalUserResponse> Add([FromRoute] Guid bizId, [FromBody][Required] BizPortalUserCreateRequest bizPortalUserCreateRequest)
