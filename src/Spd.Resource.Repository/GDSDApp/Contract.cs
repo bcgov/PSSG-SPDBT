@@ -5,7 +5,7 @@ public interface IGDSDAppRepository : IDogAppBaseRepository
 {
     public Task<GDSDAppCmdResp> CreateGDSDAppAsync(CreateGDSDAppCmd cmd, CancellationToken ct);
     public Task<GDSDAppCmdResp> SaveGDSDAppAsync(SaveGDSDAppCmd cmd, CancellationToken ct);
-    public Task<GDSDAppResp> GetGDSDAppAsync(Guid licenceAppId, CancellationToken ct);
+    public Task<GDSDAppResp> GetGDSDAppAsync(Guid licenceApplicationId, CancellationToken ct);
 }
 
 public record GDSDAppCmdResp(Guid LicenceAppId, Guid ContactId);

@@ -14,14 +14,12 @@ namespace Spd.Resource.Repository.User
     internal class OrgUserRepository : IOrgUserRepository
     {
         private readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _dynaContext;
-        private readonly IMapper _mapper;
         private readonly ILogger<OrgUserRepository> _logger;
         private readonly ITimeLimitedDataProtector _dataProtector;
 
-        public OrgUserRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx, IMapper mapper, ILogger<OrgUserRepository> logger, IDataProtectionProvider dpProvider)
+        public OrgUserRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx, ILogger<OrgUserRepository> logger, IDataProtectionProvider dpProvider)
         {
             _dynaContext = ctx;
-            _mapper = mapper;
             _logger = logger;
             _dataProtector = dpProvider.CreateProtector(nameof(UserCreateCmd)).ToTimeLimitedDataProtector();
         }
