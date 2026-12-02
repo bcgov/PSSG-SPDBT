@@ -10,8 +10,8 @@ namespace Spd.Resource.Repository.DogTeam
         {
             _ = CreateMap<Spd_DogTeam, DogTeamResp>()
             .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Spd_DogTeamId))
-            .ForMember(d => d.DogId, opt => opt.Ignore())
-            .ForMember(d => d.HandlerId, opt => opt.Ignore())
+            .ForMember(d => d.DogId, opt => opt.MapFrom(s => s.Spd_DogId != null ? (Guid?)s.Spd_DogId.Id : null))
+            .ForMember(d => d.HandlerId, opt => opt.MapFrom(s => s.Spd_ContactId != null ? (Guid?)s.Spd_ContactId.Id : null))
             .ForMember(d => d.DogBreed, opt => opt.Ignore())
             .ForMember(d => d.MicrochipNumber, opt => opt.Ignore())
             .ForMember(d => d.DogColorAndMarkings, opt => opt.Ignore())

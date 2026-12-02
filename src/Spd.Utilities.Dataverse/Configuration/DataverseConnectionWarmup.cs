@@ -26,7 +26,7 @@ internal class DataverseConnectionWarmup : IHostedService
             {
                 try
                 {
-                    using var client = _clientFactory.CreateClient();
+                    _clientFactory.Warmup();
                     _logger.LogInformation("Dataverse connection warmed up successfully");
                 }
                 catch (Exception error)

@@ -13,6 +13,12 @@ public interface IDataverseClientFactory
     /// Returns a ready-to-use, thread-safe client cloned from a shared connection.
     /// </summary>
     ServiceClient CreateClient();
+
+    /// <summary>
+    /// Warms up the Dataverse connection.
+    /// Keeps shared client ownership inside the factory and disposes only independently owned clients.
+    /// </summary>
+    void Warmup();
 }
 
 public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposable
@@ -72,6 +78,16 @@ public sealed class DataverseClientFactory : IDataverseClientFactory, IDisposabl
         }
 
         return client;
+    }
+
+    public void Warmup()
+    {
+        var client = CreateClient();
+
+        if (_options.AuthenticationType != DynamicsAuthenticationType.OnPremise)
+        {
+            client.Dispose();
+        }
     }
 
     /// <summary>

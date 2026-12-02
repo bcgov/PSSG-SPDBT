@@ -29,9 +29,15 @@ internal class InvoiceRepository : IInvoiceRepository
             int status = (int)Enum.Parse<InvoiceStatusOptionSet>(qry.InvoiceStatus.ToString());
             invoices = invoices.Where(d => (int?)d.StatusCode == status);
         }
+        List<Spd_Invoice> invoiceList = invoices.ToList();
+        foreach (Spd_Invoice invoice in invoiceList)
+        {
+            _context.LoadProperty(invoice, nameof(Spd_Invoice.Spd_Account_Spd_Invoice));
+        }
+
         return new InvoiceListResp
         {
-            Items = _mapper.Map<IEnumerable<InvoiceResp>>(invoices.ToList())
+            Items = _mapper.Map<IEnumerable<InvoiceResp>>(invoiceList)
         };
     }
 

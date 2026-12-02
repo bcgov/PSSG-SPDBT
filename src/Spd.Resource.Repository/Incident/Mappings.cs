@@ -15,7 +15,6 @@ namespace Spd.Resource.Repository.Incident
                     OrgId = src.Spd_OrganizationId != null ? src.Spd_OrganizationId.Id : null,
                     Title = src.Title ?? string.Empty,
                     ApproverName = src.Spd_DSGApproverName,
-                    ApproverTitle = null,
                     Conditions = Enumerable.Empty<Condition>()
                 });
 
