@@ -49,7 +49,6 @@ namespace Spd.Resource.Repository.Identity
             if (qry.UserGuid != null) identities = identities.Where(i => i.Spd_UserGuid == qry.UserGuid);
             if (qry.OrgGuid != null) identities = identities.Where(i => i.Spd_OrgGuid == qry.OrgGuid.ToString());
 
-
             return new IdentityQueryResult(_mapper.Map<IEnumerable<Identity>>(identities.ToList(), opts => opts.Items["DataverseContext"] = _dynaContext));
         }
 

@@ -80,7 +80,7 @@ namespace Spd.Resource.Repository.Biz
             _context.LoadProperty(biz, nameof(Account.Spd_Organization_Spd_Licence_SoleProprietor));
             _context.LoadProperty(biz, nameof(Account.Spd_Account_Spd_ServiceType));
 
-            Spd_Licence? swl = biz.Spd_Organization_Spd_Licence_SoleProprietor
+            Spd_Licence? swl = biz.Spd_Organization_Spd_Licence_SoleProprietor?
                 .Where(a => a.StateCode == Spd_Licence_StateCode.Active)
                 .OrderByDescending(a => a.CreatedOn)
                 .FirstOrDefault();

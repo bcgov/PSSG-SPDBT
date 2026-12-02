@@ -30,19 +30,19 @@ internal class LicenceFeeRepository : ILicenceFeeRepository
 
         if (qry.LicenceTermEnum != null)
         {
-            Spd_LicenceTerm term = Enum.Parse<Spd_LicenceTerm>(qry.LicenceTermEnum.ToString()!);
+            Spd_LicenceTerm term = SharedMappingFuncs.GetSpdLicenceTerm(qry.LicenceTermEnum)!.Value;
             feeResult = feeResult.Where(f => f.Spd_Term == term);
         }
 
         if (qry.ApplicationTypeEnum != null)
         {
-            Spd_LicenceApplicationType type = Enum.Parse<Spd_LicenceApplicationType>(qry.ApplicationTypeEnum.ToString()!);
+            Spd_LicenceApplicationType type = SharedMappingFuncs.GetLicenceApplicationType(qry.ApplicationTypeEnum)!.Value;
             feeResult = feeResult.Where(f => f.Spd_Type == type);
         }
 
         if (qry.BizTypeEnum != null)
         {
-            Spd_BusinessType bizType = Enum.Parse<Spd_BusinessType>(qry.BizTypeEnum.ToString()!);
+            Spd_BusinessType bizType = SharedMappingFuncs.GetSpdBusinessType(qry.BizTypeEnum)!.Value;
             feeResult = feeResult.Where(f => f.Spd_BusinessType == bizType);
         }
 

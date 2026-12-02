@@ -132,23 +132,27 @@ internal class PortalUserRepository : IPortalUserRepository
         if (qry.OrgId != null) users = users.Where(d => d.Spd_OrganizationId != null && d.Spd_OrganizationId.Id == qry.OrgId);
         if (qry.UserEmail != null) users = users.Where(d => d.Spd_EmailAddress1 == qry.UserEmail);
         if (qry.IdentityId != null) users = users.Where(d => d.Spd_IdentityId != null && d.Spd_IdentityId.Id == qry.IdentityId);
+
         if (qry.PortalUserServiceCategory == null || qry.PortalUserServiceCategory == PortalUserServiceCategoryEnum.Screening)
             users = users.Where(d => d.Spd_ServiceCategory == null || d.Spd_ServiceCategory == Spd_ServiceCategory.Screening);
         else
-            users = users.Where(d => d.Spd_ServiceCategory == Spd_ServiceCategory.Licensing);
+        {
+            users = users.Where(d => d.Spd_ServiceCategory == Spd_ServiceCategory.Licensing);}
+
         if (qry.ContactRoleCode != null && qry.ContactRoleCode.Any())
         {
             IEnumerable<string> roleNames = qry.ContactRoleCode.Select(c => c.ToString());
             userList = users.AsEnumerable().Where(u =>
             {
                 _context.LoadProperty(u, nameof(u.Spd_Spd_Role_Spd_PortalUser));
-                return roleNames.Any(roleName => u.Spd_Spd_Role_Spd_PortalUser.Any(role => role.Spd_Name == roleName));
+                return roleNames.Any(roleName => u.Spd_Spd_Role_Spd_PortalUser.Any((Spd_Role role) => role.Spd_Name.Replace(" ", "") == roleName));
             });
         }
         else
         {
             userList = users.ToList();
         }
+
         IEnumerable<Spd_PortalUser> results = userList;
         if (qry.ParentOrgId != null)
         {

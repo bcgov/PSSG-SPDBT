@@ -14,7 +14,7 @@ internal class Mappings : Profile
          .ForMember(d => d.Subject, opt => opt.MapFrom(s => s.Subject))
          .ForMember(d => d.Description, opt => opt.MapFrom(s => s.Description))
          .ForMember(d => d.PriorityCode, opt => opt.MapFrom(s => GetPriority(s.TaskPriorityEnum)))
-         .ForMember(d => d.ScheduledEnd, opt => opt.MapFrom(s => s.DueDateTime));
+         .ForMember(d => d.ScheduledEnd, opt => opt.Ignore());
     }
 
     internal static Task_PriorityCode? GetPriority(TaskPriorityEnum? code)

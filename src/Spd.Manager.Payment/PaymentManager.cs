@@ -448,6 +448,9 @@ namespace Spd.Manager.Payment
                     throw new ApiException(HttpStatusCode.InternalServerError, "Dynamics did not set paybc revenue account licensing correctly.");
 
                 var licApp = await _personLicAppRepository.GetLicenceApplicationAsync(app.Id, ct);
+                bool isSwlRenewal = licApp.ServiceTypeCode == ServiceTypeEnum.SecurityWorkerLicence &&
+                    licApp.ApplicationTypeCode == ApplicationTypeEnum.Renewal;
+
                 LicenceFeeListResp feeList = await _licFeeRepository.QueryAsync(
                     new LicenceFeeQry
                     {
@@ -455,13 +458,13 @@ namespace Spd.Manager.Payment
                         ApplicationTypeEnum = licApp.ApplicationTypeCode,
                         LicenceTermEnum = licApp.LicenceTermCode,
                         BizTypeEnum = licApp.BizTypeCode ?? BizTypeEnum.None,
-                        HasValidSwl90DayLicence = licApp.OriginalLicenceTermCode == LicenceTermEnum.NinetyDays &&
-                            licApp.ServiceTypeCode == ServiceTypeEnum.SecurityWorkerLicence &&
-                            licApp.ApplicationTypeCode == ApplicationTypeEnum.Renewal
+                        HasValidSwl90DayLicence = isSwlRenewal
+                            ? licApp.OriginalLicenceTermCode == LicenceTermEnum.NinetyDays
+                            : null
                     },
                     ct);
 
-                decimal? price = feeList.LicenceFees.First()?.Amount;
+                decimal? price = feeList.LicenceFees.FirstOrDefault()?.Amount;
                 if (price == null)
                     throw new ApiException(HttpStatusCode.InternalServerError, $"The price for {licApp.ServiceTypeCode} {licApp.ApplicationTypeCode} {licApp.LicenceTermCode} is not set correctly in dynamics.");
                 return new SpdPaymentConfig

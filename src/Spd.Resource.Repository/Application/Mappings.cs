@@ -45,7 +45,7 @@ namespace Spd.Resource.Repository.Application
                 .ForMember(d => d.Spd_ScreeningRequestType, opt => opt.MapFrom(s =>
                     SharedMappingFuncs.GetOptionset<ScreenTypeEnum, Spd_ScreeningRequestType>(s.ScreeningType)))
                 .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s =>
-                    SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.GenderCode)))
+                    SharedMappingFuncs.GetSpdSex(s.GenderCode)))
                 .ForMember(d => d.Spd_EmployeeId, opt => opt.MapFrom(s => s.EmployeeId))
                 .ForMember(d => d.Spd_UploadId, opt => opt.MapFrom(s => s.UploadId))
                 .ForMember(d => d.StatusCode, opt => opt.MapFrom(s =>
@@ -82,7 +82,7 @@ namespace Spd.Resource.Repository.Application
                 .ForMember(d => d.EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
                 .ForMember(d => d.JobTitle, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.JobTitle)))
                 .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s =>
-                    SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.GenderCode)))
+                    SharedMappingFuncs.GetSpdSex(s.GenderCode)))
                 .ForMember(d => d.GenderCode, opt => opt.Ignore())
                 .ForMember(d => d.Birthdate, opt => opt.MapFrom(s => GetDateTime(s.DateOfBirth)))
                 .ForMember(d => d.Telephone1, opt => opt.MapFrom(s => s.PhoneNumber))

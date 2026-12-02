@@ -16,6 +16,12 @@ internal static class SharedMappingFuncs
         return value.Value ? (int)YesNoOptionSet.Yes : (int)YesNoOptionSet.No;
     }
 
+    internal static bool? GetYesNoBool(Spd_YesNo? value)
+    {
+        if (value == null) return null;
+        return value == Spd_YesNo.Yes;
+    }
+
     internal static bool? GetBool(int? value)
     {
         if (value == null) return null;
@@ -26,13 +32,32 @@ internal static class SharedMappingFuncs
     internal static int? GetGender(GenderEnum? code)
     {
         if (code == null) return null;
-        return (int)Enum.Parse<GenderOptionSet>(code.ToString());
+        return (int)GetSpdSex(code.Value)!.Value;
     }
 
     internal static GenderEnum? GetGenderEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<GenderEnum>(Enum.GetName(typeof(GenderOptionSet), optionset));
+        return optionset.Value switch
+        {
+            (int)Spd_Sex.Male => GenderEnum.M,
+            (int)Spd_Sex.Female => GenderEnum.F,
+            100000002 => GenderEnum.U,
+            (int)Spd_Sex.Unspecified => GenderEnum.U,
+            _ => throw new ArgumentOutOfRangeException(nameof(optionset), optionset, "Unsupported gender option set value.")
+        };
+    }
+
+    internal static Spd_Sex? GetSpdSex(GenderEnum? gender)
+    {
+        return gender switch
+        {
+            null => null,
+            GenderEnum.M => Spd_Sex.Male,
+            GenderEnum.F => Spd_Sex.Female,
+            GenderEnum.U => Spd_Sex.Unspecified,
+            _ => throw new ArgumentOutOfRangeException(nameof(gender), gender, "Unsupported gender code.")
+        };
     }
     internal static DateOnly? GetDateOnly(Date? date)
     {
@@ -67,7 +92,43 @@ internal static class SharedMappingFuncs
     internal static LicenceTermEnum? GetLicenceTermEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<LicenceTermEnum>(Enum.GetName(typeof(LicenceTermOptionSet), optionset));
+        if (!Enum.IsDefined(typeof(Spd_LicenceTerm), optionset.Value))
+            throw new ArgumentException("invalid licence term option set", nameof(optionset));
+        return GetLicenceTermEnum((Spd_LicenceTerm)optionset.Value);
+    }
+
+    internal static LicenceTermEnum? GetLicenceTermEnum(Spd_LicenceTerm? licenceTerm)
+    {
+        return licenceTerm switch
+        {
+            null => null,
+            Spd_LicenceTerm._90Days => LicenceTermEnum.NinetyDays,
+            Spd_LicenceTerm._1Year => LicenceTermEnum.OneYear,
+            Spd_LicenceTerm._2Years => LicenceTermEnum.TwoYears,
+            Spd_LicenceTerm._3Years => LicenceTermEnum.ThreeYears,
+            Spd_LicenceTerm._5Years => LicenceTermEnum.FiveYears,
+            _ => throw new ArgumentException("invalid Dataverse licence term", nameof(licenceTerm))
+        };
+    }
+
+    internal static Spd_LicenceTerm? GetSpdLicenceTerm(LicenceTermEnum? licenceTerm)
+    {
+        return licenceTerm switch
+        {
+            null => null,
+            LicenceTermEnum.NinetyDays => Spd_LicenceTerm._90Days,
+            LicenceTermEnum.OneYear => Spd_LicenceTerm._1Year,
+            LicenceTermEnum.TwoYears => Spd_LicenceTerm._2Years,
+            LicenceTermEnum.ThreeYears => Spd_LicenceTerm._3Years,
+            LicenceTermEnum.FiveYears => Spd_LicenceTerm._5Years,
+            _ => throw new ArgumentException("invalid licence term", nameof(licenceTerm))
+        };
+    }
+
+    internal static int? GetLicenceTermOptionSet(LicenceTermEnum? licenceTerm)
+    {
+        Spd_LicenceTerm? mappedTerm = GetSpdLicenceTerm(licenceTerm);
+        return mappedTerm.HasValue ? (int)mappedTerm.Value : null;
     }
 
     internal static ServiceTypeEnum? GetServiceType(Guid? serviceTypeGuid)
@@ -79,13 +140,44 @@ internal static class SharedMappingFuncs
     internal static BizTypeEnum? GetBizTypeEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<BizTypeEnum>(Enum.GetName(typeof(BizTypeOptionSet), optionset));
+        if (!Enum.IsDefined(typeof(Spd_BusinessType), optionset.Value))
+            throw new ArgumentException("invalid business type option set", nameof(optionset));
+        return GetBizTypeEnum((Spd_BusinessType)optionset.Value);
+    }
+
+    internal static BizTypeEnum? GetBizTypeEnum(Spd_BusinessType? businessType)
+    {
+        return businessType switch
+        {
+            null => null,
+            Spd_BusinessType.NonRegisteredSoleProprietor => BizTypeEnum.NonRegisteredSoleProprietor,
+            Spd_BusinessType.NonRegisteredPartnership => BizTypeEnum.NonRegisteredPartnership,
+            Spd_BusinessType.RegisteredSoleProprietor => BizTypeEnum.RegisteredSoleProprietor,
+            Spd_BusinessType.RegisteredPartnership => BizTypeEnum.RegisteredPartnership,
+            Spd_BusinessType.Corporation => BizTypeEnum.Corporation,
+            Spd_BusinessType.None => BizTypeEnum.None,
+            _ => throw new ArgumentException("invalid Dataverse business type", nameof(businessType))
+        };
+    }
+
+    internal static Spd_BusinessType? GetSpdBusinessType(BizTypeEnum? bizType)
+    {
+        return bizType switch
+        {
+            null => null,
+            BizTypeEnum.NonRegisteredSoleProprietor => Spd_BusinessType.NonRegisteredSoleProprietor,
+            BizTypeEnum.NonRegisteredPartnership => Spd_BusinessType.NonRegisteredPartnership,
+            BizTypeEnum.RegisteredSoleProprietor => Spd_BusinessType.RegisteredSoleProprietor,
+            BizTypeEnum.RegisteredPartnership => Spd_BusinessType.RegisteredPartnership,
+            BizTypeEnum.Corporation => Spd_BusinessType.Corporation,
+            BizTypeEnum.None => Spd_BusinessType.None,
+            _ => throw new ArgumentException("invalid business type", nameof(bizType))
+        };
     }
 
     internal static int? GetBizType(BizTypeEnum? code)
     {
-        if (code == null) return (int)BizTypeOptionSet.None;
-        return (int)Enum.Parse<BizTypeOptionSet>(code.ToString());
+        return (int)(GetSpdBusinessType(code) ?? Spd_BusinessType.None);
     }
 
     internal static ApplicationTypeEnum? GetLicenceApplicationTypeEnum(int? applicationTypeOptionSet)
@@ -99,6 +191,32 @@ internal static class SharedMappingFuncs
             (int)LicenceApplicationTypeOptionSet.New => ApplicationTypeEnum.New,
             (int)LicenceApplicationTypeOptionSet.Renewal => ApplicationTypeEnum.Renewal,
             _ => throw new ArgumentException("invalid int application type option set")
+        };
+    }
+
+    internal static ApplicationTypeEnum? GetLicenceApplicationTypeEnum(Spd_LicenceApplicationType? applicationType)
+    {
+        return applicationType switch
+        {
+            null => null,
+            Spd_LicenceApplicationType.NewExpired => ApplicationTypeEnum.New,
+            Spd_LicenceApplicationType.Renewal => ApplicationTypeEnum.Renewal,
+            Spd_LicenceApplicationType.Replacement => ApplicationTypeEnum.Replacement,
+            Spd_LicenceApplicationType.Update => ApplicationTypeEnum.Update,
+            _ => throw new ArgumentException("invalid Dataverse licence application type", nameof(applicationType))
+        };
+    }
+
+    internal static Spd_LicenceApplicationType? GetLicenceApplicationType(ApplicationTypeEnum? applicationType)
+    {
+        return applicationType switch
+        {
+            null => null,
+            ApplicationTypeEnum.New => Spd_LicenceApplicationType.NewExpired,
+            ApplicationTypeEnum.Renewal => Spd_LicenceApplicationType.Renewal,
+            ApplicationTypeEnum.Replacement => Spd_LicenceApplicationType.Replacement,
+            ApplicationTypeEnum.Update => Spd_LicenceApplicationType.Update,
+            _ => throw new ArgumentException("invalid application type code", nameof(applicationType))
         };
     }
 
@@ -140,6 +258,24 @@ internal static class SharedMappingFuncs
         return Enum.Parse<PoliceOfficerRoleEnum>(Enum.GetName(typeof(PoliceOfficerRoleOptionSet), optionset));
     }
 
+    internal static Spd_PoliceBackgroundRole? GetSpdPoliceRole(PoliceOfficerRoleEnum? policeRole)
+    {
+        return policeRole switch
+        {
+            null => null,
+            PoliceOfficerRoleEnum.AuxiliaryorReserveConstable => Spd_PoliceBackgroundRole.AuxiliaryOrReserveConstable,
+            PoliceOfficerRoleEnum.SheriffDeputySheriff => Spd_PoliceBackgroundRole.SheriffDeputySheriff,
+            PoliceOfficerRoleEnum.CorrectionsOfficer => Spd_PoliceBackgroundRole.CorrectionsOfficer,
+            PoliceOfficerRoleEnum.CourtAppointedBailiff => Spd_PoliceBackgroundRole.CourtAppointedBailiff,
+            PoliceOfficerRoleEnum.SpecialProvincialOrMunicipalConstable => Spd_PoliceBackgroundRole.SpecialProvincialOrMunicipalConstable,
+            PoliceOfficerRoleEnum.PoliceOfficer => Spd_PoliceBackgroundRole.PoliceOfficer,
+            PoliceOfficerRoleEnum.PoliceOfficerRetired => Spd_PoliceBackgroundRole.PoliceOfficerRetired,
+            PoliceOfficerRoleEnum.Other => Spd_PoliceBackgroundRole.Other,
+            PoliceOfficerRoleEnum.None => Spd_PoliceBackgroundRole.None,
+            _ => throw new ArgumentOutOfRangeException(nameof(policeRole), policeRole, "Unsupported police officer role.")
+        };
+    }
+
     internal static string? GetPermitPurposeOptionSets(IEnumerable<PermitPurposeEnum>? permitPurposes)
     {
         if (permitPurposes == null) return null;
@@ -152,13 +288,6 @@ internal static class SharedMappingFuncs
         if (optionsetStr == null) return null;
         string[] strs = optionsetStr.Split(',');
         return strs.Select(s => Enum.Parse<PermitPurposeEnum>(Enum.GetName(typeof(PermitPurposeOptionSet), Int32.Parse(s)))).ToList();
-    }
-
-    internal static int? GetBizTypeOptionSet(BizTypeEnum? bizType)
-    {
-        if (bizType == null)
-            return null;
-        return (int)Enum.Parse<BizTypeOptionSet>(bizType.ToString());
     }
 
     internal static O? GetOptionset<E, O>(E? code)
@@ -180,6 +309,8 @@ internal static class SharedMappingFuncs
     internal static WorkerCategoryTypeEnum[] GetWorkerCategoryTypeEnums(IEnumerable<Spd_LicenceCategory> categories)
     {
         List<WorkerCategoryTypeEnum> codes = new() { };
+        if (categories == null)
+            return new WorkerCategoryTypeEnum[0];
         foreach (Spd_LicenceCategory cat in categories)
         {
             codes.Add(Enum.Parse<WorkerCategoryTypeEnum>(global::Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.LookupLicenceCategoryKey(cat.Spd_LicenceCategoryId)));
@@ -384,7 +515,7 @@ internal static class SharedMappingFuncs
         return Enum.Parse<EyeColourEnum>(Enum.GetName(typeof(EyeColorOptionSet), optionset));
     }
 
-    internal static DateTimeOffset? GetDeclarationDate(bool? agree)
+    internal static DateTime? GetDeclarationDate(bool? agree)
     {
         return agree != null && agree == true ? DateTime.Now : null;
     }

@@ -213,7 +213,7 @@ internal class Mappings : Profile
             .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.FirstName))
             .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.LastName))
             .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => s.BirthDate))
-            .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => s.Gender));
+            .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => s.Gender.HasValue ? s.Gender.Value.ToString() : null));
 
         CreateMap<ContactResp, ApplicantProfileResponse>()
             .IncludeBase<Contact, Applicant>()
@@ -606,9 +606,9 @@ internal class Mappings : Profile
     {
         return genderStr switch
         {
-            "female" => GenderEnum.Female,
-            "male" => GenderEnum.Male,
-            "diverse" => GenderEnum.Unspecified,
+            "female" => GenderEnum.F,
+            "male" => GenderEnum.M,
+            "diverse" => GenderEnum.U,
             _ => null,
         };
     }

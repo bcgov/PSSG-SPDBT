@@ -79,7 +79,7 @@ internal class Mappings : Profile
          .ForMember(d => d.Spd_Payer, opt => opt.MapFrom(s => (int)PayerPreferenceOptionSet.Applicant))
          .ForMember(d => d.Spd_DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
          .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetGender(s.GenderCode)))
-         .ForMember(d => d.Spd_LicenceTerm, opt => opt.MapFrom(s => GetLicenceTerm(s.LicenceTermCode)))
+         .ForMember(d => d.Spd_LicenceTerm, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceTermOptionSet(s.LicenceTermCode)))
          .ForMember(d => d.Spd_CriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCriminalHistory)))
          .ForMember(d => d.Spd_BcDriversLicense, opt => opt.MapFrom(s => s.BcDriversLicenceNumber))
          .ForMember(d => d.Spd_ApplicantHairColour, opt => opt.MapFrom(s => SharedMappingFuncs.GetHairColor(s.HairColourCode)))
@@ -151,22 +151,22 @@ internal class Mappings : Profile
          .ForMember(d => d.IsMailingTheSameAsResidential, opt => opt.Ignore())
          .ForMember(d => d.Height, opt => opt.MapFrom(s => SharedMappingFuncs.GetHeightNumber(s.Spd_Height)))
          //Todo fix mapping
-         //.ForMember(d => d.HasLegalNameChanged, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasLegalNameChanged)))
+         .ForMember(d => d.HasLegalNameChanged, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoBool(s.Spd_LegalNameChange)))
          .ForMember(d => d.HeightUnitCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetHeightUnitCode(s.Spd_Height)))
          .ForMember(d => d.Weight, opt => opt.MapFrom(s => SharedMappingFuncs.GetWeightNumber(s.Spd_Weight)))
          .ForMember(d => d.WeightUnitCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetWeightUnitCode(s.Spd_Weight)))
          //Todo fix mapping
-         //.ForMember(d => d.IsPoliceOrPeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_IsPoliceOrPeaceOfficer)))
-         //.ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_IsTreatedForMHC)))
-         //.ForMember(d => d.IsDogsPurposeProtection, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons, RequestDogPurposeOptionSet.Protection)))
-         //.ForMember(d => d.IsDogsPurposeDetectionDrugs, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons, RequestDogPurposeOptionSet.DetectionDrugs)))
-         //.ForMember(d => d.IsDogsPurposeDetectionExplosives, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons, RequestDogPurposeOptionSet.DetectionExplosives)))
-         //.ForMember(d => d.CarryAndUseRestraints, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_CarryAndUseRestraints)))
-         //.ForMember(d => d.IsCanadianCitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_IsCanadianCitizen)))
-         //.ForMember(d => d.HasBcDriversLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasBcDriversLicence)))
-         //.ForMember(d => d.HasExpiredLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasExpiredLicence)))
-         //.ForMember(d => d.HasPreviousName, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasPreviousName)))
-         //.ForMember(d => d.UseDogs, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_UseDogs)))
+         .ForMember(d => d.IsPoliceOrPeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoBool(s.Spd_PeaceOfficer)))
+         .ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_MentalHealthCondition)))
+         .ForMember(d => d.IsDogsPurposeProtection, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons.ToString(), RequestDogPurposeOptionSet.Protection)))
+         .ForMember(d => d.IsDogsPurposeDetectionDrugs, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons.ToString(), RequestDogPurposeOptionSet.DetectionDrugs)))
+         .ForMember(d => d.IsDogsPurposeDetectionExplosives, opt => opt.MapFrom(s => SharedMappingFuncs.GetDogReasonFlag(s.Spd_RequestDogsReasons.ToString(), RequestDogPurposeOptionSet.DetectionExplosives)))
+         .ForMember(d => d.CarryAndUseRestraints, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_RequestRestraints)))
+         .ForMember(d => d.IsCanadianCitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoBool(s.Spd_CanadianCitizen)))
+         .ForMember(d => d.HasBcDriversLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasDriversLicence)))
+         .ForMember(d => d.HasExpiredLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasExpiredLicence)))
+         .ForMember(d => d.HasPreviousName, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoBool(s.Spd_HasPreviousNames)))
+         .ForMember(d => d.UseDogs, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNoBool(s.Spd_RequestDogs)))
          .ForMember(d => d.PoliceOfficerRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleEnum((int?)s.Spd_PoliceBackgroundRole)))
          .ForMember(d => d.CategoryCodes, opt => opt.MapFrom(s => SharedMappingFuncs.GetWorkerCategoryTypeEnums(s.Spd_Application_Spd_LicenceCategory)))
          .ForMember(d => d.ExpiredLicenceId, opt => opt.MapFrom(s => s.Spd_CurrentExpiredLicenceId == null ? (Guid?)null : s.Spd_CurrentExpiredLicenceId.Id))
@@ -205,11 +205,6 @@ internal class Mappings : Profile
           .IncludeBase<Spd_Application, LicenceApplication>();
     }
 
-    private static int? GetLicenceTerm(LicenceTermEnum? code)
-    {
-        if (code == null) return null;
-        return (int)Enum.Parse<LicenceTermOptionSet>(code.ToString());
-    }
     private static Addr GetMailingAddress(LicenceApplication app)
     {
         //if residential address is the same as mailing address, fe will send an empty mailing address

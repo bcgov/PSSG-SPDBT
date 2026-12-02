@@ -40,7 +40,7 @@ public class ApplicationManagerTests : ScenarioContextBase
         ApplicationCreateCmd command = mapper.Map<ApplicationCreateCmd>(request);
 
         command.OriginTypeCode.ShouldBe(Spd.Resource.Repository.ApplicationOriginTypeEnum.OrganizationSubmitted);
-        command.GenderCode.ShouldBe(Spd.Resource.Repository.GenderEnum.Female);
+        command.GenderCode.ShouldBe(Spd.Resource.Repository.GenderEnum.F);
         command.PayeeType.ShouldBe(Spd.Resource.Repository.PayerPreferenceTypeCode.Applicant);
         command.ScreeningType.ShouldBe(Spd.Resource.Repository.ApplicationInvite.ScreenTypeEnum.Contractor);
         command.ServiceType.ShouldBe(Spd.Resource.Repository.ServiceTypeEnum.CRRP_EMPLOYEE);
@@ -50,7 +50,7 @@ public class ApplicationManagerTests : ScenarioContextBase
         command.Aliases.Single().Surname.ShouldBe("AliasSurname");
         command.GivenName.ShouldBe(request.GivenName);
         command.AddressLine1.ShouldBe(request.AddressLine1);
-        command.AgreeToConsent.ShouldBeTrue();
+        command.AgreeToConsent.ShouldBe(true);
     }
 
     [Fact]

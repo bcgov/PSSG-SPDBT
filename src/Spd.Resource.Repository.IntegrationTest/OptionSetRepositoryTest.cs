@@ -16,9 +16,9 @@ public class OptionSetRepositoryTest : IClassFixture<IntegrationTestSetup>
     }
 
     [Theory]
-    [InlineData(GenderEnum.Male, "Male")]
-    [InlineData(GenderEnum.Female, "Female")]
-    [InlineData(GenderEnum.Unspecified, "Unspecified")]
+    [InlineData(GenderEnum.M, "Male")]
+    [InlineData(GenderEnum.F, "Female")]
+    [InlineData(GenderEnum.U, "Unspecified")]
     public async Task GetLabelAsync_GenderEnum_Run_Correctly(GenderEnum t, string expected)
     {
         //Action

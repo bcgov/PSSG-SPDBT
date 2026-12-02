@@ -91,13 +91,15 @@ namespace Spd.Resource.Repository.Biz
                     GetServiceTypeEnums(s.Spd_Account_Spd_ServiceType)))
                 .ForMember(d => d.AccessCode, opt => opt.MapFrom(s => s.Spd_AccessCode))
                 .ForMember(d => d.BizType, opt => opt.MapFrom(s =>
-                    SharedMappingFuncs.GetBizTypeEnum((int?)s.Spd_LicensingBusinessType)))
+                    SharedMappingFuncs.GetBizTypeEnum(s.Spd_LicensingBusinessType)))
                 .ForMember(d => d.SoleProprietorSwlContactInfo, opt => opt.Ignore())
                 .ForMember(d => d.BranchAddresses, opt => opt.Ignore())
                 .AfterMap((s, d, context) => d.BranchAddresses = GetBranchAddrs(s, context));
 
             CreateMap<UpdateBizCmd, Account>()
                 .IncludeBase<Biz, Account>()
+                .ForMember(d => d.Id, opt => opt.Ignore())
+                .ForMember(d => d.AccountId, opt => opt.Ignore())
                 .ForMember(d => d.Spd_LicensingBusinessType, opt => opt.MapFrom(s => GetBusinessType(s.BizType)))
                 .ForAllMembers(opts => opts.Condition((_, _, srcMember) => srcMember != null));
 
@@ -208,8 +210,7 @@ namespace Spd.Resource.Repository.Biz
 
         private static Spd_BusinessType? GetBusinessType(BizTypeEnum? bizType)
         {
-            int? value = SharedMappingFuncs.GetBizTypeOptionSet(bizType);
-            return value.HasValue ? (Spd_BusinessType?)value.Value : null;
+            return SharedMappingFuncs.GetSpdBusinessType(bizType);
         }
     }
 }

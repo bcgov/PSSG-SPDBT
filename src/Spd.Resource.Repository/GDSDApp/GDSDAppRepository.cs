@@ -194,7 +194,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
         _dataverseContext.UpdateObject(app);
 
         TeamEntity? serviceTeam = GetServiceTeam(ct);
-        List<TrainingSchoolEntity> existingTrainings = app.Spd_Application_Spd_DogTrainingSchool_ApplicationId.ToList();
+        List<TrainingSchoolEntity> existingTrainings = app.Spd_Application_Spd_DogTrainingSchool_ApplicationId?.ToList();
 
         if (appData.IsDogTrainedByAccreditedSchool == true)
         {

@@ -166,8 +166,8 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         }
 
         Spd_BusinessContact? bizContact = bizContacts
-            .Where(b => b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId))
-            .Where(b => b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId))
+            .Where(b => b.Spd_Position_Spd_BusinessContact != null && b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId))
+            .Where(b => b.Spd_BusinessContact_Spd_Application != null && b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId))
             .FirstOrDefault();
 
         if (bizContact != null)
@@ -310,8 +310,8 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         }
 
         Spd_BusinessContact? bizContact = bizContacts
-            .Where(b => b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId))
-            .Where(b => b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId))
+            .Where(b => b.Spd_Position_Spd_BusinessContact != null && b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId))
+            .Where(b => b.Spd_BusinessContact_Spd_Application != null && b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId))
             .FirstOrDefault();
 
         if (bizContact == null)
@@ -436,7 +436,14 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
 
     private void ProcessCategories(IEnumerable<WorkerCategoryTypeEnum> categories, Spd_Application app)
     {
-        _context.LoadProperty(app, nameof(Spd_Application.Spd_Application_Spd_LicenceCategory));
+        if (app.Spd_ApplicationId == null)
+            throw new ArgumentException("Application Id is required to process categories.");
+
+        Spd_Application trackedApp = _context.Spd_ApplicationSet
+            .Where(a => a.Spd_ApplicationId == app.Spd_ApplicationId)
+            .FirstOrDefault() ?? throw new ArgumentException($"Application Id {app.Spd_ApplicationId} was not found.");
+
+        _context.LoadProperty(trackedApp, nameof(Spd_Application.Spd_Application_Spd_LicenceCategory));
 
         foreach (WorkerCategoryTypeEnum category in categories)
         {
@@ -447,15 +454,15 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             if (cat == null)
                 continue;
 
-            if (!app.Spd_Application_Spd_LicenceCategory.Any(c => c.Spd_LicenceCategoryId == cat.Spd_LicenceCategoryId))
-                _context.AddLink(app, new Relationship(Spd_Application.Fields.Spd_Application_Spd_LicenceCategory), cat);
+            if (trackedApp.Spd_Application_Spd_LicenceCategory == null || !trackedApp.Spd_Application_Spd_LicenceCategory.Any(c => c.Spd_LicenceCategoryId == cat.Spd_LicenceCategoryId))
+                _context.AddLink(trackedApp, new Relationship(Spd_Application.Fields.Spd_Application_Spd_LicenceCategory), cat);
         }
 
-        foreach (Spd_LicenceCategory appCategory in app.Spd_Application_Spd_LicenceCategory.ToList())
+        foreach (Spd_LicenceCategory appCategory in trackedApp.Spd_Application_Spd_LicenceCategory.ToList())
         {
             string code = Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.LookupLicenceCategoryKey(appCategory.Spd_LicenceCategoryId);
             if (!categories.Any(c => c.ToString() == code))
-                _context.DeleteLink(app, new Relationship(Spd_Application.Fields.Spd_Application_Spd_LicenceCategory), appCategory);
+                _context.DeleteLink(trackedApp, new Relationship(Spd_Application.Fields.Spd_Application_Spd_LicenceCategory), appCategory);
         }
     }
 

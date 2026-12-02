@@ -6,6 +6,7 @@ using Spd.Resource.Repository.Identity;
 using Spd.Resource.Repository.Org;
 using Spd.Resource.Repository.PortalUser;
 using Spd.Resource.Repository.User;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Spd.Manager.Screening
 {
@@ -50,16 +51,16 @@ namespace Spd.Manager.Screening
             CreateMap<ContactResp, ApplicantProfileResponse>()
                .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id))
                .ForMember(d => d.Email, opt => opt.MapFrom(s => s.EmailAddress))
-               .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender)))
+               .ForMember(d => d.Gender, opt => opt.MapFrom(s => "Heelo"))
                .ForMember(d => d.ResidentialAddress, opt => opt.MapFrom(s => GetResidentialAddress(s.ResidentialAddress)));
         }
-
+        //.ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender).ToString()))
         private static GenderCode? GetGenderCode(GenderEnum? gender) =>
             gender switch
             {
-                GenderEnum.Male => GenderCode.M,
-                GenderEnum.Female => GenderCode.F,
-                GenderEnum.Unspecified => GenderCode.U,
+                GenderEnum.M => GenderCode.M,
+                GenderEnum.F => GenderCode.F,
+                GenderEnum.U => GenderCode.U,
                 _ => null
             };
 
@@ -82,9 +83,9 @@ namespace Spd.Manager.Screening
             string? str = bscsGender?.ToLower();
             GenderEnum? gender = str switch
             {
-                "female" => GenderEnum.Female,
-                "male" => GenderEnum.Male,
-                "diverse" => GenderEnum.Unspecified,
+                "female" => GenderEnum.F,
+                "male" => GenderEnum.M,
+                "diverse" => GenderEnum.U,
                 _ => null,
             };
             return gender;

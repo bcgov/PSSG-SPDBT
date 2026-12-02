@@ -41,8 +41,7 @@ namespace Spd.Resource.Repository.Identity
         }
         internal static GenderEnum? GetGenderEnum(Spd_Sex? optionset)
         {
-            if (optionset == null) return null;
-            return Enum.Parse<GenderEnum>(optionset.ToString());
+            return SharedMappingFuncs.GetGenderEnum((int?)optionset);
         }
     }
 }

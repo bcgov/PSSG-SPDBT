@@ -266,14 +266,14 @@ internal class PermitAppManager :
         return new PermitAppCommandResponse() { LicenceAppId = createLicResponse?.LicenceAppId, Cost = 0 };
     }
 
-    private async Task UpdateApplicantProfile(PermitLicenceAppBase r, Guid contactId, CancellationToken ct)
+    private async System.Threading.Tasks.Task UpdateApplicantProfile(PermitLicenceAppBase r, Guid contactId, CancellationToken ct)
     {
         UpdateContactCmd updateCmd = _mapper.Map<UpdateContactCmd>(r);
         updateCmd.Id = contactId;
         await _contactRepository.ManageAsync(updateCmd, ct);
     }
 
-    private async Task CleanUpOldFiles(PermitAppSubmitRequest request, LicenceResp? originalLic, CancellationToken cancellationToken)
+    private async System.Threading.Tasks.Task CleanUpOldFiles(PermitAppSubmitRequest request, LicenceResp? originalLic, CancellationToken cancellationToken)
     {
         DocumentListResp docResp = await _documentRepository.QueryAsync(
                     new DocumentQry()
@@ -407,7 +407,7 @@ internal class PermitAppManager :
         return changes;
     }
 
-    private async Task ValidateFilesForRenewUpdateAppAsync(PermitAppSubmitRequest request,
+    private async System.Threading.Tasks.Task ValidateFilesForRenewUpdateAppAsync(PermitAppSubmitRequest request,
         IList<LicAppFileInfo> newFileInfos,
         IList<LicAppFileInfo> existingFileInfos,
         CancellationToken ct)

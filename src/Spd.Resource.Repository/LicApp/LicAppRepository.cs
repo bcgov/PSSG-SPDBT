@@ -42,9 +42,9 @@ internal class LicAppRepository : ILicAppRepository
 
         if (term != null) //spdbt-3194
         {
-            int? bizLicAppTerm =(int?)SharedMappingFuncs.GetOptionset<LicenceTermEnum, LicenceTermOptionSet>(term);
-            if (bizLicAppTerm > (int?)app.Spd_LicenceTerm)
-                app.Spd_LicenceTerm = (Spd_LicenceTerm?)bizLicAppTerm;
+            LicenceTermEnum? currentTerm = SharedMappingFuncs.GetLicenceTermEnum(app.Spd_LicenceTerm);
+            if (currentTerm.HasValue && term.Value > currentTerm.Value)
+                app.Spd_LicenceTerm = SharedMappingFuncs.GetSpdLicenceTerm(term);
         }
 
         _context.UpdateObject(app);

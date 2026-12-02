@@ -10,7 +10,7 @@ internal class Mappings : Profile
     {
         _ = CreateMap<MDRARegistration, Spd_OrgRegistration>()
              .ForMember(d => d.Spd_OrgRegistrationId, opt => opt.MapFrom(s => Guid.NewGuid()))
-             .ForMember(d => d.Spd_ApplicationType, opt => opt.MapFrom(s => SharedMappingFuncs.GetOptionset<ApplicationTypeEnum, Spd_LicenceApplicationType>(s.ApplicationTypeCode)))
+             .ForMember(d => d.Spd_ApplicationType, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationType(s.ApplicationTypeCode)))
              .ForMember(d => d.Spd_AuthorizedContactGivenName, opt => opt.MapFrom(s => s.BizOwnerGivenNames == null ? null : s.BizOwnerGivenNames.Trim()))
              .ForMember(d => d.Spd_AuthorizedContactSurname, opt => opt.MapFrom(s => s.BizOwnerSurname))
              .ForMember(d => d.Spd_OrganizationLegalName, opt => opt.MapFrom(s => s.BizLegalName))
@@ -25,7 +25,7 @@ internal class Mappings : Profile
              .ForMember(d => d.Spd_PostalCode, opt => opt.MapFrom(s => s.BizMailingAddress == null ? null : s.BizMailingAddress.PostalCode))
              .ForMember(d => d.Spd_Country, opt => opt.MapFrom(s => s.BizMailingAddress == null ? null : s.BizMailingAddress.Country))
              .ReverseMap()
-             .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<Spd_LicenceApplicationType, ApplicationTypeEnum>((int?)s.Spd_ApplicationType)))
+             .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationTypeEnum(s.Spd_ApplicationType)))
              .ForMember(d => d.BizOwnerGivenNames, opt => opt.MapFrom(s => s.Spd_AuthorizedContactGivenName))
         ;
 

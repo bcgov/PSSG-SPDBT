@@ -136,9 +136,9 @@ namespace Spd.Manager.Screening
         private static GenderEnum? GetGenderEnum(GenderCode? genderCode) =>
             genderCode switch
             {
-                GenderCode.M => GenderEnum.Male,
-                GenderCode.F => GenderEnum.Female,
-                GenderCode.U => GenderEnum.Unspecified,
+                GenderCode.M => GenderEnum.M,
+                GenderCode.F => GenderEnum.F,
+                GenderCode.U => GenderEnum.U,
                 _ => null
             };
 

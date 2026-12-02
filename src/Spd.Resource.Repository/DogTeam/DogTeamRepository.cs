@@ -37,7 +37,7 @@ internal class DogTeamRepository : IDogTeamRepository
                 response.MicrochipNumber = dog.Spd_MicrochipNumber;
                 response.DogColorAndMarkings = dog.Spd_ColourAndMarkings;
                 response.DogDateOfBirth = dog.Spd_DateOfBirth.HasValue ? DateOnly.FromDateTime(dog.Spd_DateOfBirth.Value) : null;
-                response.DogGender = SharedMappingFuncs.GetEnum<Spd_Sex, GenderEnum>((int?)dog.Spd_Gender);
+                response.DogGender = SharedMappingFuncs.GetGenderEnum((int?)dog.Spd_Gender);
                 response.DogName = dog.Spd_DogName;
                 response.IsDogTrainedByAccreditedSchool = SharedMappingFuncs.GetBool((int?)dog.Spd_DogStrainingAccredited);
             }

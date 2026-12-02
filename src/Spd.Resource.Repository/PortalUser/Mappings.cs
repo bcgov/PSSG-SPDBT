@@ -17,7 +17,8 @@ namespace Spd.Resource.Repository.PortalUser
             .ForMember(d => d.JobTitle, opt => opt.MapFrom(s => s.Spd_JobTitle))
             .ForMember(d => d.IdentityId, opt => opt.Ignore())
             .ForMember(d => d.IsPSA, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_PSa)))
-            .ForMember(d => d.OrganizationId, opt => opt.Ignore())
+            .ForMember(d => d.OrganizationId, opt => opt.MapFrom(s =>
+                s.Spd_OrganizationId == null ? (Guid?)null : s.Spd_OrganizationId.Id))
             .ForMember(d => d.ContactRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetContactRoleCode(s.Spd_Spd_Role_Spd_PortalUser)))
             .ForMember(d => d.IsFirstTimeLogin, opt => opt.MapFrom(s => s.Spd_LastLoggedIn == null))
             .ForMember(d => d.IsActive, opt => opt.MapFrom(s => s.Spd_IdentityId != null));

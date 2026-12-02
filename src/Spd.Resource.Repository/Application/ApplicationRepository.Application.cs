@@ -64,7 +64,6 @@ internal partial class ApplicationRepository : IApplicationRepository
         if (query.FilterBy?.OrgId != null)
         {
             applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == query.FilterBy.OrgId);
-            var x = applications.ToList();
         }
 
         if (query.FilterBy?.ParentOrgId != null)
@@ -72,7 +71,6 @@ internal partial class ApplicationRepository : IApplicationRepository
 
 
             applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
-            var x1 = applications.ToList();
         }
         if (query.FilterBy?.ApplicationPortalStatus != null && query.FilterBy.ApplicationPortalStatus.Any())
         {
@@ -81,7 +79,6 @@ internal partial class ApplicationRepository : IApplicationRepository
                 .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
                 .AsQueryable();
         }
-        var x3 = applications.ToList();
         if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrEmailOrAppIdContains))
         {
             string search = query.FilterBy.NameOrEmailOrAppIdContains;
@@ -92,7 +89,6 @@ internal partial class ApplicationRepository : IApplicationRepository
                 (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
                 (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
         }
-        var x4 = applications.ToList();
         if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrAppIdContains))
         {
             string search = query.FilterBy.NameOrAppIdContains;
@@ -134,7 +130,6 @@ internal partial class ApplicationRepository : IApplicationRepository
 
         List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
         applications = applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
-        var x5 =  applications.ToList();
         applications = query.SortBy switch
         {
             { SubmittedDateDesc: false } => applications.OrderBy(a => a.CreatedOn),

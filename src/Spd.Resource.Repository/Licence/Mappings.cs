@@ -23,7 +23,7 @@ namespace Spd.Resource.Repository.Licence
                 .ForMember(d => d.LicenceNumber, opt => opt.MapFrom(s => s.Spd_LicenceNumber))
                 .ForMember(d => d.ExpiryDate, opt => opt.MapFrom(s => GetDateOnly(s.Spd_ExpiryDate) ?? default))
                 .ForMember(d => d.ServiceTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetServiceType(s.Spd_LicenceType.Id)))
-                .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceTermEnum((int?)s.Spd_LicenceTerm)))
+                .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceTermEnum(s.Spd_LicenceTerm)))
                 .ForMember(d => d.BizLegalName, opt => opt.MapFrom(s => GetBizLegalName(s)))
                 .ForMember(d => d.LicenceHolderFirstName, opt => opt.MapFrom(s => IsOrgLicence(s)
                     ? s.Spd_Account_Spd_Licence_LicenceHolder.Name

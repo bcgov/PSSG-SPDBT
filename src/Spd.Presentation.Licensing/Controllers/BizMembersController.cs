@@ -41,7 +41,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/members")]
         [HttpGet]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<Members> GetMembers([FromRoute] Guid bizId, CancellationToken ct)
         {
             return await _mediator.Send(new GetBizMembersQuery(bizId), ct);
@@ -56,7 +56,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/members")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<ActionResult> UpsertMembers([FromRoute] Guid bizId, [FromBody] MembersRequest members, CancellationToken ct)
         {
             IEnumerable<LicAppFileInfo> newDocInfos = await GetAllNewDocsInfoAsync(members.ControllingMemberDocumentKeyCodes, ct);
@@ -77,7 +77,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/employees")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> CreateEmployee([FromRoute] Guid bizId, [FromBody] SwlContactInfo employee, CancellationToken ct)
         {
             return await _mediator.Send(new CreateBizEmployeeCommand(bizId, employee), ct);
@@ -92,7 +92,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/swl-controlling-members")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> CreateSwlControllingMember([FromRoute] Guid bizId, [FromBody] SwlContactInfo controllingMember, CancellationToken ct)
         {
             return await _mediator.Send(new CreateBizSwlStakeholderCommand(bizId, controllingMember, BizContactRoleCode.ControllingMember), ct);
@@ -107,7 +107,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/non-swl-controlling-members")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> CreateNonSwlControllingMember([FromRoute] Guid bizId, [FromBody] NonSwlContactInfo controllingMember, CancellationToken ct)
         {
             return await _mediator.Send(new CreateBizNonSwlStakeholderCommand(bizId, controllingMember, BizContactRoleCode.ControllingMember), ct);
@@ -122,7 +122,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/non-swl-controlling-members/{bizContactId}")]
         [HttpPut]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> UpdateNonSwlControllingMember([FromRoute] Guid bizId, [FromRoute] Guid bizContactId, NonSwlContactInfo controllingMember, CancellationToken ct)
         {
             return await _mediator.Send(new UpdateBizNonSwlStakeholderCommand(bizId, bizContactId, controllingMember, BizContactRoleCode.BusinessManager), ct);
@@ -137,7 +137,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/swl-business-managers")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> CreateSwlBusinessManager([FromRoute] Guid bizId, [FromBody] SwlContactInfo bizManager, CancellationToken ct)
         {
             return await _mediator.Send(new CreateBizSwlStakeholderCommand(bizId, bizManager, BizContactRoleCode.BusinessManager), ct);
@@ -152,7 +152,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/non-swl-business-managers")]
         [HttpPost]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> CreateNonSwlBusinessManager([FromRoute] Guid bizId, [FromBody] NonSwlContactInfo bizManager, CancellationToken ct)
         {
             return await _mediator.Send(new CreateBizNonSwlStakeholderCommand(bizId, bizManager, BizContactRoleCode.BusinessManager), ct);
@@ -167,7 +167,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/non-swl-business-managers/{bizContactId}")]
         [HttpPut]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<BizMemberResponse> UpdateNonSwlBusinessManager([FromRoute] Guid bizId, [FromRoute] Guid bizContactId, NonSwlContactInfo bizManager, CancellationToken ct)
         {
             return await _mediator.Send(new UpdateBizNonSwlStakeholderCommand(bizId, bizContactId, bizManager, BizContactRoleCode.BusinessManager), ct);
@@ -182,7 +182,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/members/{bizContactId}")]
         [HttpDelete]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<ActionResult> DeleteBizMember([FromRoute] Guid bizId, [FromRoute] Guid bizContactId, CancellationToken ct)
         {
             await _mediator.Send(new DeleteBizMemberCommand(bizId, bizContactId), ct);
@@ -197,7 +197,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="inviteType"></param>
         /// <returns></returns>
         [Route("api/business-licence-application/stakeholder-invitation/{bizContactId}")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpGet]
         public async Task<StakeholderInvitesCreateResponse> CreateControllingMemberCrcAppInvitation([FromRoute][Required] Guid bizContactId,
             [FromQuery] StakeholderAppInviteTypeCode inviteType = StakeholderAppInviteTypeCode.New)
@@ -238,7 +238,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <returns></returns>
         [Route("api/business/{bizId}/non-swl-controlling-members/{bizContactId}")]
         [HttpGet]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         public async Task<NonSwlContactInfo> GetNonSwlContactInfo([FromRoute] Guid bizContactId, CancellationToken ct)
         {
             return await _mediator.Send(new GetNonSwlBizMemberCommand(bizContactId), ct);

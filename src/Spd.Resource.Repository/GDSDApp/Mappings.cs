@@ -9,9 +9,9 @@ internal class Mappings : Profile
     public Mappings()
     {
         _ = CreateMap<GDSDApp, Spd_Application>()
-            .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(_ => Guid.NewGuid()))
+            .ForMember(d => d.Spd_ApplicationId, opt => opt.Ignore())
             .ForMember(d => d.Spd_LicenceApplicationType, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetOptionset<ApplicationTypeEnum, Spd_LicenceApplicationType>(s.ApplicationTypeCode)))
+                SharedMappingFuncs.GetLicenceApplicationType(s.ApplicationTypeCode)))
             .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => s.GivenName))
             .ForMember(d => d.Spd_LastName, opt => opt.MapFrom(s => s.Surname))
             .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => s.MiddleName))
@@ -33,12 +33,12 @@ internal class Mappings : Profile
             .ForMember(d => d.Spd_SubmittedOn, opt => opt.Ignore())
             .ForMember(d => d.Spd_PortalModifiedOn, opt => opt.MapFrom(_ => DateTime.UtcNow))
             .ForMember(d => d.Spd_LicenceTerm, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetOptionset<LicenceTermEnum, Spd_LicenceTerm>(s.LicenceTermCode)))
+                SharedMappingFuncs.GetSpdLicenceTerm(s.LicenceTermCode)))
             .ForMember(d => d.Spd_Declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
             .ForMember(d => d.Spd_Consent, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
             .ForMember(d => d.Spd_DeclarationDate, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetDeclarationDate(s.AgreeToCompleteAndAccurate).HasValue
-                    ? SharedMappingFuncs.GetDeclarationDate(s.AgreeToCompleteAndAccurate)!.Value.UtcDateTime
+                    ? SharedMappingFuncs.GetDeclarationDate(s.AgreeToCompleteAndAccurate)!.Value
                     : (DateTime?)null))
             .ForMember(d => d.Spd_IdentityConfirmed, opt => opt.MapFrom(s =>
                 s.ApplicationTypeCode.HasValue && SharedMappingFuncs.GetIdentityConfirmed(s.ApplicationOriginTypeCode, s.ApplicationTypeCode.Value)))
@@ -50,7 +50,7 @@ internal class Mappings : Profile
             .ForMember(d => d.ServiceTypeCode, opt => opt.MapFrom(s => s.Spd_ServiceTypeId))
             .ForMember(d => d.ApplicationOriginTypeCode, opt => opt.MapFrom(s => s.Spd_Origin))
             .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s => s.Spd_LicenceApplicationType))
-            .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s => s.Spd_LicenceTerm))
+            .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceTermEnum(s.Spd_LicenceTerm)))
             .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => s.Spd_DateOfBirth))
             .ForMember(d => d.MailingAddress, opt => opt.MapFrom(s => SharedMappingFuncs.GetMailingAddressData(s)))
             .ForMember(d => d.DogInfo, opt => opt.MapFrom((src, dest, destMember, context) => GetDogInfo(src, context)))
@@ -65,6 +65,7 @@ internal class Mappings : Profile
 
         _ = CreateMap<SaveGDSDAppCmd, Spd_Application>()
             .IncludeBase<GDSDApp, Spd_Application>()
+            .ForMember(d => d.Spd_ApplicationId, opt => opt.Condition((_, dest, _) => dest.Id == Guid.Empty))
             .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => s.LicenceAppId ?? Guid.NewGuid()))
             .ForMember(d => d.StatusCode, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetOptionset<ApplicationStatusEnum, Spd_Application_StatusCode>(s.ApplicationStatusEnum)));
@@ -114,7 +115,7 @@ internal class Mappings : Profile
             .ForMember(d => d.Spd_DogBreed, opt => opt.MapFrom(s => s.DogBreed))
             .ForMember(d => d.Spd_DogColourAndMarkings, opt => opt.MapFrom(s => s.DogColorAndMarkings))
             .ForMember(d => d.Spd_DogsGender, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.DogGender)))
+                SharedMappingFuncs.GetSpdSex(s.DogGender)))
             .ForMember(d => d.Spd_MicrochipNumber, opt => opt.MapFrom(s => s.MicrochipNumber))
             .ReverseMap();
 
@@ -165,7 +166,7 @@ internal class Mappings : Profile
             .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetLicenceApplicationTypeEnum((int?)s.Spd_LicenceApplicationType)))
             .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetLicenceTermEnum((int?)s.Spd_LicenceTerm)))
+                SharedMappingFuncs.GetLicenceTermEnum(s.Spd_LicenceTerm)))
             .ForMember(d => d.ApplicationOriginTypeCode, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetEnum<ApplicationOriginOptionSet, ApplicationOriginTypeEnum>((int?)s.Spd_Origin)))
             .ForMember(d => d.AgreeToCompleteAndAccurate, opt => opt.MapFrom(s => s.Spd_Declaration))
@@ -195,7 +196,7 @@ internal class Mappings : Profile
             .ForMember(d => d.DogBreed, opt => opt.MapFrom(s => s.Spd_DogBreed))
             .ForMember(d => d.DogColorAndMarkings, opt => opt.MapFrom(s => s.Spd_DogColourAndMarkings))
             .ForMember(d => d.DogGender, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetEnum<GenderOptionSet, GenderEnum>((int?)s.Spd_DogsGender)))
+                SharedMappingFuncs.GetGenderEnum((int?)s.Spd_DogsGender)))
             .ForMember(d => d.MicrochipNumber, opt => opt.MapFrom(s => s.Spd_MicrochipNumber));
 
         _ = CreateMap<Spd_Application, AccreditedSchoolQuestions>()
@@ -297,17 +298,6 @@ internal class Mappings : Profile
                     : s.Spd_USeaPersonalDogTrainer == Spd_YesNo.Yes))
             ;
 
-        CreateMap<SaveGDSDAppCmd, Spd_Application>()
-         .ForMember(d => d.StatusCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetApplicationStatus(s.ApplicationStatusEnum)))
-         .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => s.LicenceAppId ?? Guid.NewGuid()))
-         .IncludeBase<GDSDApp, Spd_Application>();
-
-        CreateMap<CreateGDSDAppCmd, Spd_Application>()
-         .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => Guid.NewGuid()))
-         .ForMember(d => d.Spd_SubmittedOn, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
-         .ForMember(d => d.Spd_DogsRequiredForDisabilityOrImpairment, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsAssistanceStillRequired)))
-         .IncludeBase<GDSDApp, Spd_Application>();
-
         _ = CreateMap<Spd_Application, GDSDAppResp>()
          .IncludeBase<Spd_Application, GDSDApp>()
           .ForMember(d => d.ApplicationPortalStatus, opt => opt.MapFrom(s => s.Spd_PortalStatus == null ? null : ((ApplicationPortalStatus)s.Spd_PortalStatus.Value).ToString()))
@@ -365,7 +355,8 @@ internal class Mappings : Profile
         {
             SpecializedTasksWhenPerformed = app.Spd_DogsAssistanceInDailyLiving
         };
-        var trainingSchools = app.Spd_Application_Spd_DogTrainingSchool_ApplicationId;
+        var trainingSchools = app.Spd_Application_Spd_DogTrainingSchool_ApplicationId
+            ?? Enumerable.Empty<Spd_DogTrainingSchool>();
         if (trainingSchools.Any(s => s.Spd_TrainingSchoolType == Spd_DogTrainingSchoolType.UnaccreditedSchool))
         {
             trainingInfo.HasAttendedTrainingSchool = true;

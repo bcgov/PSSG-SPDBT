@@ -15,7 +15,7 @@ internal class Mappings : Profile
         _ = CreateMap<RetiredDogApp, Spd_Application>()
             .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(_ => Guid.NewGuid()))
             .ForMember(d => d.Spd_LicenceApplicationType, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetOptionset<ApplicationTypeEnum, Spd_LicenceApplicationType>(s.ApplicationTypeCode)))
+                SharedMappingFuncs.GetLicenceApplicationType(s.ApplicationTypeCode)))
             .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => s.GivenName))
             .ForMember(d => d.Spd_LastName, opt => opt.MapFrom(s => s.Surname))
             .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => s.MiddleName))
@@ -35,7 +35,7 @@ internal class Mappings : Profile
             .ForMember(d => d.Spd_SubmittedOn, opt => opt.Ignore())
             .ForMember(d => d.Spd_PortalModifiedOn, opt => opt.MapFrom(_ => DateTime.UtcNow))
             .ForMember(d => d.Spd_LicenceTerm, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetOptionset<LicenceTermEnum, Spd_LicenceTerm>(s.LicenceTermCode)))
+                SharedMappingFuncs.GetSpdLicenceTerm(s.LicenceTermCode)))
             .ForMember(d => d.Spd_Declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
             .ForMember(d => d.Spd_Consent, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
             .ForMember(d => d.Spd_DeclarationDate, opt => opt.MapFrom(s => GetDeclarationDate(s.AgreeToCompleteAndAccurate)))
@@ -91,7 +91,7 @@ internal class Mappings : Profile
             .ForMember(d => d.Spd_DogBreed, opt => opt.MapFrom(s => s.DogBreed))
             .ForMember(d => d.Spd_DogColourAndMarkings, opt => opt.MapFrom(s => s.DogColorAndMarkings))
             .ForMember(d => d.Spd_DogsGender, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetEnum<GenderEnum, Spd_Sex>((int?)s.DogGender)))
+                SharedMappingFuncs.GetSpdSex(s.DogGender)))
             .ForMember(d => d.Spd_MicrochipNumber, opt => opt.MapFrom(s => s.MicrochipNumber));
 
         _ = CreateMap<Spd_Application, DogInfo>()
@@ -100,7 +100,7 @@ internal class Mappings : Profile
             .ForMember(d => d.DogBreed, opt => opt.MapFrom(s => s.Spd_DogBreed))
             .ForMember(d => d.DogColorAndMarkings, opt => opt.MapFrom(s => s.Spd_DogColourAndMarkings))
             .ForMember(d => d.DogGender, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetEnum<Spd.Utilities.Dynamics.GenderOptionSet, GenderEnum>((int?)s.Spd_DogsGender)))
+                SharedMappingFuncs.GetGenderEnum((int?)s.Spd_DogsGender)))
             .ForMember(d => d.MicrochipNumber, opt => opt.MapFrom(s => s.Spd_MicrochipNumber));
 
         _ = CreateMap<Spd_Application, RetiredDogApp>()
@@ -109,7 +109,7 @@ internal class Mappings : Profile
             .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetLicenceApplicationTypeEnum((int?)s.Spd_LicenceApplicationType)))
             .ForMember(d => d.LicenceTermCode, opt => opt.MapFrom(s =>
-                SharedMappingFuncs.GetLicenceTermEnum((int?)s.Spd_LicenceTerm)))
+                SharedMappingFuncs.GetLicenceTermEnum(s.Spd_LicenceTerm)))
             .ForMember(d => d.ApplicationOriginTypeCode, opt => opt.MapFrom(s =>
                 SharedMappingFuncs.GetEnum<Spd.Utilities.Dynamics.ApplicationOriginOptionSet, ApplicationOriginTypeEnum>((int?)s.Spd_Origin)))
             .ForMember(d => d.AgreeToCompleteAndAccurate, opt => opt.MapFrom(s => s.Spd_Declaration))
@@ -154,7 +154,10 @@ internal class Mappings : Profile
 
     private static DateTime? GetDeclarationDate(bool? agree)
     {
-        return SharedMappingFuncs.GetDeclarationDate(agree)?.UtcDateTime;
+        var declarationDate = SharedMappingFuncs.GetDeclarationDate(agree);
+        return declarationDate.HasValue
+            ? DateTime.SpecifyKind(declarationDate.Value, DateTimeKind.Utc)
+            : null;
     }
 
     private static ApplicationPortalStatusEnum? GetPortalStatus(Spd_PortalStatus? portalStatus)

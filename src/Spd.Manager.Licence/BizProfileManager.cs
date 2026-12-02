@@ -63,7 +63,7 @@ public class BizProfileManager :
             new IdentityQry(cmd.BceidIdentityInfo.UserGuid.ToString(), cmd.BceidIdentityInfo.BizGuid, null),
             ct);
         if (idResult != null && idResult.Items.Any())
-            currentUserIdentity = idResult.Items.FirstOrDefault();
+            currentUserIdentity = idResult.Items.LastOrDefault();
 
         if (await IsBizFirstTimeLogin(cmd, ct))
         {

@@ -197,8 +197,8 @@ namespace Spd.Manager.Printing.Documents.TransformationStrategies
         {
             return gender switch
             {
-                GenderEnum.Female => "Female",
-                GenderEnum.Male => "Male",
+                GenderEnum.F => "Female",
+                GenderEnum.M => "Male",
                 _ => null,
             };
         }

@@ -76,9 +76,9 @@ public enum ServiceTypeEnum
 
 public enum GenderEnum
 {
-    Male = 100000000,
-    Female = 100000001,
-    Unspecified = 100000002
+    M = 100000000,
+    F = 100000001,
+    U = 100000002
 }
 
 public record MailingAddr() : Addr;

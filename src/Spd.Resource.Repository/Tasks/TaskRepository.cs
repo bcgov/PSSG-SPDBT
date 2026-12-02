@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.Xrm.Sdk;
+﻿using Microsoft.Xrm.Sdk;
 using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Dynamics;
 using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
@@ -10,12 +9,10 @@ namespace Spd.Resource.Repository.Tasks;
 internal class TaskRepository : ITaskRepository
 {
     private readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _context;
-    private readonly IMapper _mapper;
 
-    public TaskRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx, IMapper mapper)
+    public TaskRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx)
     {
         _context = ctx;
-        _mapper = mapper;
     }
 
     public async Task<TaskResp> ManageAsync(TaskCmd cmd, CancellationToken ct)
@@ -29,7 +26,14 @@ internal class TaskRepository : ITaskRepository
 
     private async Task<TaskResp> CreateTaskAsync(CreateTaskCmd cmd, CancellationToken ct)
     {
-        TaskEntity t = _mapper.Map<TaskEntity>(cmd);
+        TaskEntity t = new()
+        {
+            ActivityId = Guid.NewGuid(),
+            Subject = cmd.Subject,
+            Description = cmd.Description,
+            PriorityCode = Mappings.GetPriority(cmd.TaskPriorityEnum),
+            ScheduledEnd = cmd.DueDateTime.UtcDateTime
+        };
         _context.AddObject(t);
 
         if (cmd.RegardingContactId != null)
