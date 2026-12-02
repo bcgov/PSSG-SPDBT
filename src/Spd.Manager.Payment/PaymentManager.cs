@@ -354,7 +354,7 @@ namespace Spd.Manager.Payment
         public async Task<CreateInvoicesInCasResponse> Handle(CreateInvoicesInCasCommand command, CancellationToken ct)
         {
             _logger.LogInformation("PaymentManager get CreateInvoicesInCasCommand");
-            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceStatus = InvoiceStatusEnum.Pending }, ct);
+            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceStatus = InvoiceStatusEnum.Pending });
             foreach (var invoice in invoiceList.Items)
             {
                 await CreateOneInvoice(invoice, ct);
@@ -365,7 +365,7 @@ namespace Spd.Manager.Payment
         public async Task<CreateOneInvoiceInCasResponse> Handle(CreateOneInvoiceInCasCommand command, CancellationToken ct)
         {
             _logger.LogInformation("PaymentManager get CreateOneInvoiceInCasCommand");
-            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceId = command.InvoiceId, InvoiceStatus = InvoiceStatusEnum.Pending }, ct);
+            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceId = command.InvoiceId, InvoiceStatus = InvoiceStatusEnum.Pending });
             var invoice = invoiceList.Items.FirstOrDefault();
             if (invoice == null)
             {
@@ -379,7 +379,7 @@ namespace Spd.Manager.Payment
         {
             _logger.LogInformation("PaymentManager get UpdateInvoicesFromCasCommand");
 
-            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceStatus = InvoiceStatusEnum.Sent }, ct);
+            var invoiceList = await _invoiceRepository.QueryAsync(new InvoiceQry() { InvoiceStatus = InvoiceStatusEnum.Sent });
             int successCount = 0;
             foreach (var invoice in invoiceList.Items)
             {
@@ -395,7 +395,7 @@ namespace Spd.Manager.Payment
                             InvoiceStatus = InvoiceStatusEnum.Paid,
                             InvoiceNumber = result.InvoiceNumber,
                         };
-                        await _invoiceRepository.ManageAsync(update, ct);
+                        await _invoiceRepository.ManageAsync(update);
                     }
                     successCount++;
                 }
@@ -492,12 +492,12 @@ namespace Spd.Manager.Payment
                 update.InvoiceNumber = result.InvoiceNumber;
                 update.InvoiceStatus = InvoiceStatusEnum.Sent;
                 update.CasResponse = CutOffResponse(update.CasResponse); // dynamics team do not want full json, as it is too big and no use.
-                await _invoiceRepository.ManageAsync(update, ct);
+                await _invoiceRepository.ManageAsync(update);
             }
             else
             {
                 update.InvoiceStatus = InvoiceStatusEnum.Failed;
-                await _invoiceRepository.ManageAsync(update, ct);
+                await _invoiceRepository.ManageAsync(update);
             }
         }
 

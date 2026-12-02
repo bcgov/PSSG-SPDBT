@@ -25,7 +25,7 @@ internal class ContactRepository : IContactRepository
         _logger = logger;
     }
 
-    public Task<ContactResp> GetAsync(Guid contactId, CancellationToken ct)
+    public Task<ContactResp> GetAsync(Guid contactId)
     {
         ContactEntity? contact = _context.ContactSet
             .Where(c => c.ContactId == contactId)

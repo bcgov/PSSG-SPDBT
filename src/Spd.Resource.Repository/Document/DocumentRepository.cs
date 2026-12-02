@@ -48,6 +48,27 @@ internal class DocumentRepository : IDocumentRepository
     public async Task<DocumentListResp> QueryAsync(DocumentQry qry, CancellationToken ct)
     {
         var documents = _context.Bcgov_DocumentUrlSet.Where(d => d.StateCode != Bcgov_DocumentUrl_StateCode.Inactive);
+        documents = DocumentCustomFilter(documents, qry);
+
+        var results = documents.ToList();
+        IEnumerable<DocumentResp> resp = null;
+        if (qry.MultiFileTypes != null)
+        {
+            List<Guid> tagIds = qry.MultiFileTypes.Select(f => DynamicsContextLookupHelpers.BcGovTagDictionary.GetValueOrDefault(f.ToString())).ToList();
+            List<Bcgov_DocumentUrl> result = results
+                .Where(d => d.Bcgov_Tag1Id != null && tagIds.Contains(d.Bcgov_Tag1Id.Id)).ToList();
+            resp = _mapper.Map<IEnumerable<DocumentResp>>(result.OrderByDescending(a => a.CreatedOn));
+        }
+        else
+        {
+            results = results.OrderByDescending(a => a.CreatedOn).ToList();
+            resp = _mapper.Map<IEnumerable<DocumentResp>>(results);
+        }
+        return qry.OnlyReturnLatestSet ? new DocumentListResp { Items = GetLatestSet(resp) } : new DocumentListResp { Items = resp };
+    }
+
+    private static IQueryable<Bcgov_DocumentUrl> DocumentCustomFilter(IQueryable<Bcgov_DocumentUrl> documents, DocumentQry qry) 
+    {
         if (qry.ApplicantId != null)
             documents = documents.Where(d => d.Bcgov_Customer != null && d.Bcgov_Customer.Id == qry.ApplicantId);
 
@@ -76,22 +97,7 @@ internal class DocumentRepository : IDocumentRepository
                 || (d.Bcgov_Tag2Id != null && d.Bcgov_Tag2Id.Id == tagId)
                 || (d.Bcgov_Tag3Id != null && d.Bcgov_Tag3Id.Id == tagId));
         }
-
-        var results = documents.ToList();
-        IEnumerable<DocumentResp> resp = null;
-        if (qry.MultiFileTypes != null)
-        {
-            List<Guid> tagIds = qry.MultiFileTypes.Select(f => DynamicsContextLookupHelpers.BcGovTagDictionary.GetValueOrDefault(f.ToString())).ToList();
-            List<Bcgov_DocumentUrl> result = results
-                .Where(d => d.Bcgov_Tag1Id != null && tagIds.Contains(d.Bcgov_Tag1Id.Id)).ToList();
-            resp = _mapper.Map<IEnumerable<DocumentResp>>(result.OrderByDescending(a => a.CreatedOn));
-        }
-        else
-        {
-            results = results.OrderByDescending(a => a.CreatedOn).ToList();
-            resp = _mapper.Map<IEnumerable<DocumentResp>>(results);
-        }
-        return qry.OnlyReturnLatestSet ? new DocumentListResp { Items = GetLatestSet(resp) } : new DocumentListResp { Items = resp };
+        return documents;
     }
 
     public async Task<DocumentResp> ManageAsync(DocumentCmd cmd, CancellationToken ct)

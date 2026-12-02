@@ -17,41 +17,41 @@ namespace Spd.Resource.Repository.Biz
                     s.BizGuid.HasValue ? s.BizGuid.Value.ToString() : null))
                 .ForMember(d => d.Spd_OrganizationLegalName, opt => opt.MapFrom(s => s.BizLegalName))
                 .ForMember(d => d.Address1_City, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.City))
+                    GetAddrValue(s.MailingAddress, a => a.City)))
                 .ForMember(d => d.Address1_Country, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.Country))
+                    GetAddrValue(s.MailingAddress, a => a.Country)))
                 .ForMember(d => d.Address1_PostalCode, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.PostalCode))
+                    GetAddrValue(s.MailingAddress, a => a.PostalCode)))
                 .ForMember(d => d.Address1_StateOrProvince, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.Province))
+                    GetAddrValue(s.MailingAddress, a => a.Province)))
                 .ForMember(d => d.Address1_Line1, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.AddressLine1))
+                    GetAddrValue(s.MailingAddress, a => a.AddressLine1)))
                 .ForMember(d => d.Address1_Line2, opt => opt.MapFrom(s =>
-                    s.MailingAddress == null ? null : s.MailingAddress.AddressLine2))
+                    GetAddrValue(s.MailingAddress, a => a.AddressLine2)))
                 .ForMember(d => d.Spd_BcBusinessAddressCity, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.City))
+                    GetAddrValue(s.BCBusinessAddress, a => a.City)))
                 .ForMember(d => d.Spd_BcBusinessAddressCountry, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.Country))
+                    GetAddrValue(s.BCBusinessAddress, a => a.Country)))
                 .ForMember(d => d.Spd_BcBusinessAddressPostalCode, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.PostalCode))
+                    GetAddrValue(s.BCBusinessAddress, a => a.PostalCode)))
                 .ForMember(d => d.Spd_BcBusinessAddressProvince, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.Province))
+                    GetAddrValue(s.BCBusinessAddress, a => a.Province)))
                 .ForMember(d => d.Spd_BcBusinessAddressLine1, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.AddressLine1))
+                    GetAddrValue(s.BCBusinessAddress, a => a.AddressLine1)))
                 .ForMember(d => d.Spd_BcBusinessAddressLine2, opt => opt.MapFrom(s =>
-                    s.BCBusinessAddress == null ? null : s.BCBusinessAddress.AddressLine2))
+                    GetAddrValue(s.BCBusinessAddress, a => a.AddressLine2)))
                 .ForMember(d => d.Address2_City, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.City))
+                    GetAddrValue(s.BusinessAddress, a => a.City)))
                 .ForMember(d => d.Address2_Country, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.Country))
+                    GetAddrValue(s.BusinessAddress, a => a.Country)))
                 .ForMember(d => d.Address2_PostalCode, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.PostalCode))
+                    GetAddrValue(s.BusinessAddress, a => a.PostalCode)))
                 .ForMember(d => d.Address2_StateOrProvince, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.Province))
+                    GetAddrValue(s.BusinessAddress, a => a.Province)))
                 .ForMember(d => d.Address2_Line1, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.AddressLine1))
+                    GetAddrValue(s.BusinessAddress, a => a.AddressLine1)))
                 .ForMember(d => d.Address2_Line2, opt => opt.MapFrom(s =>
-                    s.BusinessAddress == null ? null : s.BusinessAddress.AddressLine2))
+                    GetAddrValue(s.BusinessAddress, a => a.AddressLine2)))
                 .ForMember(d => d.Spd_BusinessManagerFirstName, opt => opt.MapFrom(s =>
                     s.BizManagerContactInfo == null ? null : s.BizManagerContactInfo.GivenName))
                 .ForMember(d => d.Spd_BusinessManagerSurname, opt => opt.MapFrom(s =>
@@ -201,6 +201,11 @@ namespace Spd.Resource.Repository.Biz
                 EmailAddress = account.Spd_BusinessmanAgeRemail,
                 PhoneNumber = account.Spd_BusinessManagerPhone
             };
+        }
+
+        private static string? GetAddrValue(Addr? address, Func<Addr, string?> selector)
+        {
+            return address == null ? null : selector(address);
         }
 
         private static Guid? ParseGuid(string? value)

@@ -2,8 +2,8 @@ namespace Spd.Resource.Repository.Invoice
 {
     public interface IInvoiceRepository
     {
-        public Task<InvoiceListResp> QueryAsync(InvoiceQry cmd, CancellationToken cancellationToken);
-        public Task<InvoiceResp> ManageAsync(InvoiceCmd cmd, CancellationToken cancellationToken);
+        public Task<InvoiceListResp> QueryAsync(InvoiceQry cmd);
+        public Task<InvoiceResp> ManageAsync(InvoiceCmd cmd);
     }
 
     public record InvoiceListResp

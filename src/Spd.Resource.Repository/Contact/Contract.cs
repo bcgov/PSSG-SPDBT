@@ -5,7 +5,7 @@ namespace Spd.Resource.Repository.Contact
 {
     public interface IContactRepository
     {
-        public Task<ContactListResp> QueryAsync(ContactQry qry, CancellationToken cancellationToken);
+        public Task<ContactListResp> QueryAsync(ContactQry qry);
         public Task<ContactResp> ManageAsync(ContactCmd cmd, CancellationToken cancellationToken);
         public Task<ContactResp> GetAsync(Guid contactId, CancellationToken cancellationToken);
         public Task<bool> MergeContactsAsync(MergeContactsCmd cmd, CancellationToken cancellationToken);

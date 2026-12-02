@@ -16,7 +16,7 @@ internal class InvoiceRepository : IInvoiceRepository
         _mapper = mapper;
     }
 
-    public async Task<InvoiceListResp> QueryAsync(InvoiceQry qry, CancellationToken ct)
+    public async Task<InvoiceListResp> QueryAsync(InvoiceQry qry)
     {
         IQueryable<Spd_Invoice> invoices = _context.Spd_InvoiceSet;
 
@@ -41,16 +41,16 @@ internal class InvoiceRepository : IInvoiceRepository
         };
     }
 
-    public async Task<InvoiceResp> ManageAsync(InvoiceCmd cmd, CancellationToken ct)
+    public async Task<InvoiceResp> ManageAsync(InvoiceCmd cmd)
     {
         return cmd switch
         {
-            UpdateInvoiceCmd c => await UpdateInvoiceAsync(c, ct),
+            UpdateInvoiceCmd c => await UpdateInvoiceAsync(c),
             _ => throw new NotSupportedException($"{cmd.GetType().Name} is not supported")
         };
     }
 
-    private async Task<InvoiceResp> UpdateInvoiceAsync(UpdateInvoiceCmd c, CancellationToken ct)
+    private async Task<InvoiceResp> UpdateInvoiceAsync(UpdateInvoiceCmd c)
     {
         Spd_Invoice? invoice = _context.Spd_InvoiceSet
             .Where(i => i.Spd_InvoiceId == c.InvoiceId)
