@@ -1,12 +1,15 @@
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.PowerPlatform.Dataverse.Client;
 using Spd.Utilities.Dataverse;
 using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Shared.Exceptions;
 using System.Net;
 using EbContact = global::Spd.Utilities.Dataverse.EarlyBound.Contact;
 using EbIncident = global::Spd.Utilities.Dataverse.EarlyBound.Incident;
+using Enum = System.Enum;
 using Task = System.Threading.Tasks.Task;
 
 namespace Spd.Resource.Repository.Application;
@@ -45,7 +48,7 @@ internal partial class ApplicationRepository : IApplicationRepository
             parentOrg = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.ParentOrgId).FirstOrDefault();
         }
 
-        if (serviceTeam != null)
+        if (org != null && serviceTeam != null)
         {
             application = CreateApp(createApplicationCmd, org, user, serviceTeam, servicetype, parentOrg);
             _context.SaveChanges();
@@ -59,89 +62,7 @@ internal partial class ApplicationRepository : IApplicationRepository
         if (query == null || (query.FilterBy?.OrgId == null && query.FilterBy?.ParentOrgId == null))
             throw new ArgumentNullException("query.FilterBy.OrgId", "Must query applications by organization id.");
 
-        IQueryable<Spd_Application> applications = _context.Spd_ApplicationSet;
-
-        if (query.FilterBy?.OrgId != null)
-        {
-            applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == query.FilterBy.OrgId);
-        }
-
-        if (query.FilterBy?.ParentOrgId != null)
-        {
-
-
-            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
-        }
-        if (query.FilterBy?.ApplicationPortalStatus != null && query.FilterBy.ApplicationPortalStatus.Any())
-        {
-            var statuses = query.FilterBy.ApplicationPortalStatus.Select(s => Enum.Parse<Spd_PortalStatus>(s.ToString())).ToList();
-            applications = applications.ToList()
-                .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
-                .AsQueryable();
-        }
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrEmailOrAppIdContains))
-        {
-            string search = query.FilterBy.NameOrEmailOrAppIdContains;
-            applications = applications.Where(a =>
-                (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
-                (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
-                (a.Spd_EmailAddress1 != null && a.Spd_EmailAddress1.Contains(search)) ||
-                (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
-                (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
-        }
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrAppIdContains))
-        {
-            string search = query.FilterBy.NameOrAppIdContains;
-            applications = applications.Where(a =>
-                (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
-                (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
-                (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
-                (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
-        }
-
-        if (query.FilterBy?.Paid != null)
-        {
-            if (query.FilterBy.Paid.Value)
-                applications = applications.Where(a => a.Spd_PaidOn != null);
-            else
-                applications = applications.Where(a => a.StatusCode == Spd_Application_StatusCode.PaymentPending);
-        }
-
-        if (query.FilterBy?.PayerType != null)
-        {
-            var payer = Enum.Parse<Spd_PayerType>(query.FilterBy.PayerType.ToString());
-            applications = applications.Where(a => a.Spd_Payer == payer);
-        }
-
-        if (query.FilterBy?.FromDateTime != null)
-        {
-            DateTime from = query.FilterBy.FromDateTime.Value.UtcDateTime;
-            applications = applications.Where(a => a.CreatedOn >= from);
-        }
-
-        if (query.FilterBy?.ToDateTime != null)
-        {
-            DateTime to = query.FilterBy.ToDateTime.Value.AddDays(1).UtcDateTime;
-            applications = applications.Where(a => a.CreatedOn < to);
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.FilterBy?.DelegatePortalUserId))
-            applications = applications.Where(a => a.Spd_DelegateId == query.FilterBy.DelegatePortalUserId);
-
-        List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
-        applications = applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
-        applications = query.SortBy switch
-        {
-            { SubmittedDateDesc: false } => applications.OrderBy(a => a.CreatedOn),
-            { NameDesc: true } => applications.OrderByDescending(a => a.Spd_FullName),
-            { NameDesc: false } => applications.OrderBy(a => a.Spd_FullName),
-            { CompanyNameDesc: true } => applications.OrderByDescending(a => a.Spd_ContractedCompanyName),
-            { CompanyNameDesc: false } => applications.OrderBy(a => a.Spd_ContractedCompanyName),
-            { PaidAndSubmittedOnDesc: true } => applications.OrderByDescending(a => a.Spd_PaidOn).ThenByDescending(a => a.CreatedOn),
-            _ => applications.OrderByDescending(a => a.CreatedOn)
-        };
-
-        List<Spd_Application> data = applications.ToList();
+        List<Spd_Application> data = FilterApplication(_context.Spd_ApplicationSet, query);
         int total = data.Count;
 
         if (query.Paging != null)
@@ -217,6 +138,12 @@ internal partial class ApplicationRepository : IApplicationRepository
         var applications = _context.Spd_ApplicationSet
             .Where(r => r.Spd_ApplicantId != null && r.Spd_ApplicantId.Id == query.ApplicantId)
             .OrderByDescending(i => i.CreatedOn);
+        foreach (var app in applications)
+        {
+            _context.LoadProperty(app, nameof(Spd_Application.Spd_ServiceTypeId));
+            _context.LoadProperty(app, nameof(Spd_Application.Spd_OrganizationId));
+        }
+
 
         List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
 
@@ -231,6 +158,10 @@ internal partial class ApplicationRepository : IApplicationRepository
         var application = _context.Spd_ApplicationSet
             .Where(r => r.Spd_ApplicationId == query.ApplicationId)
             .FirstOrDefault();
+
+        _context.LoadProperty(application, nameof(Spd_Application.Spd_OrganizationId));
+        _context.LoadProperty(application, nameof(Spd_Application.Spd_ApplicationId));
+
 
         return await Task.FromResult(_mapper.Map<ApplicationResult>(application));
     }
@@ -664,6 +595,91 @@ internal partial class ApplicationRepository : IApplicationRepository
             EmployeeInteractionTypeCode.ChildrenAndAdults => Spd_OrganizationClientBase.ChildrenAndVulnerableAdults,
             _ => null
         };
+    }
+
+    private static List<Spd_Application> FilterApplication(IEnumerable<Spd_Application> applications, ApplicationListQry query)
+    {
+        if (query.FilterBy?.OrgId != null)
+        {
+            applications = applications.Where(a => a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == query.FilterBy.OrgId);
+        }
+
+        if (query.FilterBy?.ParentOrgId != null)
+        {
+
+
+            applications = applications.Where(a => a.Spd_ParentOrganizationId != null && a.Spd_ParentOrganizationId.Id == query.FilterBy.ParentOrgId);
+        }
+        if (query.FilterBy?.ApplicationPortalStatus != null && query.FilterBy.ApplicationPortalStatus.Any())
+        {
+            var statuses = query.FilterBy.ApplicationPortalStatus.Select(s => Enum.Parse<Spd_PortalStatus>(s.ToString())).ToList();
+            applications = applications.ToList()
+                .Where(a => a.Spd_PortalStatus.HasValue && statuses.Contains((Spd_PortalStatus)a.Spd_PortalStatus))
+                .AsQueryable();
+        }
+        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrEmailOrAppIdContains))
+        {
+            string search = query.FilterBy.NameOrEmailOrAppIdContains;
+            applications = applications.Where(a =>
+                (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
+                (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
+                (a.Spd_EmailAddress1 != null && a.Spd_EmailAddress1.Contains(search)) ||
+                (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
+                (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
+        }
+        if (!string.IsNullOrWhiteSpace(query.FilterBy?.NameOrAppIdContains))
+        {
+            string search = query.FilterBy.NameOrAppIdContains;
+            applications = applications.Where(a =>
+                (a.Spd_FirstName != null && a.Spd_FirstName.Contains(search)) ||
+                (a.Spd_LastName != null && a.Spd_LastName.Contains(search)) ||
+                (a.Spd_Name != null && a.Spd_Name.Contains(search)) ||
+                (a.Spd_FullName != null && a.Spd_FullName.Contains(search)));
+        }
+
+        if (query.FilterBy?.Paid != null)
+        {
+            if (query.FilterBy.Paid.Value)
+                applications = applications.Where(a => a.Spd_PaidOn != null);
+            else
+                applications = applications.Where(a => a.StatusCode == Spd_Application_StatusCode.PaymentPending);
+        }
+
+        if (query.FilterBy?.PayerType != null)
+        {
+            var payer = Enum.Parse<Spd_PayerType>(query.FilterBy.PayerType.ToString());
+            applications = applications.Where(a => a.Spd_Payer == payer);
+        }
+
+        if (query.FilterBy?.FromDateTime != null)
+        {
+            DateTime from = query.FilterBy.FromDateTime.Value.UtcDateTime;
+            applications = applications.Where(a => a.CreatedOn >= from);
+        }
+
+        if (query.FilterBy?.ToDateTime != null)
+        {
+            DateTime to = query.FilterBy.ToDateTime.Value.AddDays(1).UtcDateTime;
+            applications = applications.Where(a => a.CreatedOn < to);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.FilterBy?.DelegatePortalUserId))
+            applications = applications.Where(a => a.Spd_DelegateId == query.FilterBy.DelegatePortalUserId);
+
+        List<Guid?> serviceTypeGuid = IApplicationRepository.ScreeningServiceTypes.Select(c => DataverseContextLookupHelpers.GetServiceTypeGuid(c.ToString())).ToList();
+        applications = applications.Where(a => a.Spd_ServiceTypeId != null && serviceTypeGuid.Contains(a.Spd_ServiceTypeId.Id));
+        applications = query.SortBy switch
+        {
+            { SubmittedDateDesc: false } => applications.OrderBy(a => a.CreatedOn),
+            { NameDesc: true } => applications.OrderByDescending(a => a.Spd_FullName),
+            { NameDesc: false } => applications.OrderBy(a => a.Spd_FullName),
+            { CompanyNameDesc: true } => applications.OrderByDescending(a => a.Spd_ContractedCompanyName),
+            { CompanyNameDesc: false } => applications.OrderBy(a => a.Spd_ContractedCompanyName),
+            { PaidAndSubmittedOnDesc: true } => applications.OrderByDescending(a => a.Spd_PaidOn).ThenByDescending(a => a.CreatedOn),
+            _ => applications.OrderByDescending(a => a.CreatedOn)
+        };
+
+        return applications.ToList();
     }
 }
 

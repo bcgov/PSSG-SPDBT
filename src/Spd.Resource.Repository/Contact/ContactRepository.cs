@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.Xrm.Sdk;
 using Microsoft.Extensions.Logging;
 using Spd.Utilities.Dataverse;
 using Spd.Utilities.Dataverse.EarlyBound;
@@ -114,13 +115,30 @@ internal class ContactRepository : IContactRepository
 
     public Task<bool> MergeContactsAsync(MergeContactsCmd cmd, CancellationToken ct)
     {
-        ContactEntity? oldContact = _context.ContactSet.Where(c => c.ContactId == cmd.OldContactId).SingleOrDefault();
-        ContactEntity? newContact = _context.ContactSet.Where(c => c.ContactId == cmd.NewContactId).SingleOrDefault();
-        if (oldContact == null || newContact == null)
+        ct.ThrowIfCancellationRequested();
+
+        string newContact = cmd.NewContactId.ToString();
+        string oldContact = cmd.OldContactId.ToString();
+
+        if (string.IsNullOrEmpty(oldContact) || string.IsNullOrEmpty(newContact))
         {
             _logger.LogError($"Merge contacts cannot find at least one of the contact");
             throw new ArgumentException("cannot find contact for merging");
         }
+
+        OrganizationRequest request = new Spd_MergeContactsRequest
+        {
+            NewContact = newContact,
+            OldContact = oldContact
+        };
+
+        Spd_MergeContactsResponse result = (Spd_MergeContactsResponse)_context.Execute(request);
+        if (!result.IsSuccess)
+        {
+            _logger.LogError($"Merge contacts failed for merging oldContact {cmd.OldContactId} to newContact {cmd.NewContactId}");
+            throw new ApiException(System.Net.HttpStatusCode.InternalServerError, "merge contacts failed.");
+        }
+
         return SystemTask.FromResult(true);
     }
 

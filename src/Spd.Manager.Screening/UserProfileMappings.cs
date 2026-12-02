@@ -51,7 +51,7 @@ namespace Spd.Manager.Screening
             CreateMap<ContactResp, ApplicantProfileResponse>()
                .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id))
                .ForMember(d => d.Email, opt => opt.MapFrom(s => s.EmailAddress))
-               .ForMember(d => d.Gender, opt => opt.MapFrom(s => "Heelo"))
+               .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender)))
                .ForMember(d => d.ResidentialAddress, opt => opt.MapFrom(s => GetResidentialAddress(s.ResidentialAddress)));
         }
         //.ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender).ToString()))
