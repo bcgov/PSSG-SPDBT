@@ -28,8 +28,7 @@ internal class ContactRepository : IContactRepository
     public Task<ContactResp> GetAsync(Guid contactId, CancellationToken ct)
     {
         ContactEntity? contact = _context.ContactSet
-            .Where(c => c.ContactId == contactId)
-            .FirstOrDefault();
+            .FirstOrDefault(c => c.ContactId == contactId);
         if (contact == null) throw new ArgumentException($"cannot find the contact with contactId : {contactId}");
         _context.LoadProperty(contact, nameof(contact.Spd_Contact_Alias)); 
         return SystemTask.FromResult(_mapper.Map<ContactResp>(contact));
@@ -146,7 +145,7 @@ internal class ContactRepository : IContactRepository
     {
         ContactEntity newContact = _mapper.Map<ContactEntity>(c);
         ContactResp resp = new();
-        ContactEntity? existingContact = _context.ContactSet.Where(x => x.ContactId == c.Id).SingleOrDefault();
+        ContactEntity? existingContact = _context.ContactSet.SingleOrDefault(x => x.ContactId == c.Id);
         List<Spd_Alias> newAliasesToAdd = (List<Spd_Alias>)_mapper.Map<IEnumerable<Spd_Alias>>(c.Aliases.Where(a => a.Id == null || a.Id == Guid.Empty)); // Only aliases with Id null or empty are considered as new
         existingContact = await _context.UpdateContact(existingContact, newContact, null, newAliasesToAdd, ct);
         _context.SaveChanges();
@@ -161,7 +160,7 @@ internal class ContactRepository : IContactRepository
         Spd_Identity? identity = null;
         if (c.IdentityId != null)
         {
-            identity = _context.Spd_IdentitySet.Where(i => i.Spd_IdentityId == (Guid)c.IdentityId).SingleOrDefault();
+            identity = _context.Spd_IdentitySet.SingleOrDefault(i => i.Spd_IdentityId == (Guid)c.IdentityId);
             if (identity == null)
             {
                 _logger.LogError($"no valid identity for {c.IdentityId}");
@@ -178,7 +177,7 @@ internal class ContactRepository : IContactRepository
     private async Task<ContactResp> TermAgreeAsync(TermAgreementCmd c, CancellationToken ct)
     {
         ContactResp resp = new();
-        ContactEntity? existingContact = _context.ContactSet.Where(x => x.ContactId == c.Id).SingleOrDefault();
+        ContactEntity? existingContact = _context.ContactSet.SingleOrDefault(x => x.ContactId == c.Id);
         if (existingContact == null)
         {
             _logger.LogError($"no valid contact for {c.Id}");

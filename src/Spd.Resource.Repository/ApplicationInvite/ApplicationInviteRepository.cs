@@ -107,11 +107,11 @@ namespace Spd.Resource.Repository.ApplicationInvite
 
         private async Task AddApplicationInvitesAsync(ApplicationInvitesCreateCmd createInviteCmd, CancellationToken ct)
         {
-            Spd_PortalUser? user = _dynaContext.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == createInviteCmd.CreatedByUserId).FirstOrDefault();
+            Spd_PortalUser? user = _dynaContext.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == createInviteCmd.CreatedByUserId);
 
             if (createInviteCmd.OrgId != SpdConstants.BcGovOrgId)
             {
-                Account? org = _dynaContext.AccountSet.Where(a => a.AccountId == createInviteCmd.OrgId).FirstOrDefault();
+                Account? org = _dynaContext.AccountSet.FirstOrDefault(a => a.AccountId == createInviteCmd.OrgId);
 
                 foreach (var item in createInviteCmd.ApplicationInvites)
                 {
@@ -127,7 +127,7 @@ namespace Spd.Resource.Repository.ApplicationInvite
                     Guid? serviceTypeGuid = Spd.Utilities.Dataverse.DataverseContextLookupHelpers.GetServiceTypeGuid(item.ServiceType.ToString());
                     if (serviceTypeGuid != null)
                     {
-                        Spd_ServiceType? serviceType = _dynaContext.Spd_ServiceTypeSet.Where(s => s.Spd_ServiceTypeId == serviceTypeGuid).FirstOrDefault();
+                        Spd_ServiceType? serviceType = _dynaContext.Spd_ServiceTypeSet.FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
                         if (serviceType != null)
                             invitation.Spd_ServiceTypeId = serviceType.ToEntityReference();
                     }
@@ -136,7 +136,7 @@ namespace Spd.Resource.Repository.ApplicationInvite
 
                     if (item.OriginalClearanceAccessId != null)
                     {
-                        Spd_ClearanceAccess? access = _dynaContext.Spd_ClearanceAccessSet.Where(a => a.Spd_ClearanceAccessId == item.OriginalClearanceAccessId).FirstOrDefault();
+                        Spd_ClearanceAccess? access = _dynaContext.Spd_ClearanceAccessSet.FirstOrDefault(a => a.Spd_ClearanceAccessId == item.OriginalClearanceAccessId);
                         if (access == null || access.Spd_OrganizationId == null || access.Spd_OrganizationId.Id != createInviteCmd.OrgId)
                             throw new ApiException(HttpStatusCode.BadRequest, "Invalid clearance access id.");
 
@@ -150,7 +150,7 @@ namespace Spd.Resource.Repository.ApplicationInvite
             {
                 foreach (var item in createInviteCmd.ApplicationInvites)
                 {
-                    Account? org = _dynaContext.AccountSet.Where(a => a.AccountId == item.OrgId).FirstOrDefault();
+                    Account? org = _dynaContext.AccountSet.FirstOrDefault(a => a.AccountId == item.OrgId);
                     Spd_PortalInvitation invitation = _mapper.Map<Spd_PortalInvitation>(item);
                     var encryptedInviteId = WebUtility.UrlEncode(_dataProtector.Protect((invitation.Spd_PortalInvitationId ?? Guid.Empty).ToString(), DateTimeOffset.UtcNow.AddDays(SpdConstants.ApplicationInviteValidDays)));
                     invitation.Spd_InvitationLink = $"{createInviteCmd.HostUrl}{SpdConstants.PssoApplicationInviteLink}{encryptedInviteId}";
@@ -163,7 +163,7 @@ namespace Spd.Resource.Repository.ApplicationInvite
                     Guid? serviceTypeGuid = Spd.Utilities.Dataverse.DataverseContextLookupHelpers.GetServiceTypeGuid(item.ServiceType.ToString());
                     if (serviceTypeGuid != null)
                     {
-                        Spd_ServiceType? serviceType = _dynaContext.Spd_ServiceTypeSet.Where(s => s.Spd_ServiceTypeId == serviceTypeGuid).FirstOrDefault();
+                        Spd_ServiceType? serviceType = _dynaContext.Spd_ServiceTypeSet.FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
                         if (serviceType != null)
                             invitation.Spd_ServiceTypeId = serviceType.ToEntityReference();
                     }
@@ -205,10 +205,10 @@ namespace Spd.Resource.Repository.ApplicationInvite
             }
 
             Spd_PortalInvitation? invite = _dynaContext.Spd_PortalInvitationSet
-                .Where(i => i.Spd_PortalInvitationId == inviteId)
-                .Where(i => i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ScreeningRequest)
-                .Where(i => i.StateCode != Spd_PortalInvitation_StateCode.Inactive)
-                .FirstOrDefault();
+                .FirstOrDefault(i =>
+                    i.Spd_PortalInvitationId == inviteId &&
+                    i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ScreeningRequest &&
+                    i.StateCode != Spd_PortalInvitation_StateCode.Inactive);
 
             if (invite == null)
                 throw new ApiException(HttpStatusCode.Accepted, "The invitation link is no longer valid.");
@@ -225,8 +225,7 @@ namespace Spd.Resource.Repository.ApplicationInvite
         private async Task<Spd_PortalInvitation?> GetPortalInvitationById(Guid organizationId, Guid portalInvitationId)
         {
             Spd_PortalInvitation? invite = _dynaContext.Spd_PortalInvitationSet
-                .Where(a => a.Spd_PortalInvitationId == portalInvitationId && a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == organizationId)
-                .SingleOrDefault();
+                .SingleOrDefault(a => a.Spd_PortalInvitationId == portalInvitationId && a.Spd_OrganizationId != null && a.Spd_OrganizationId.Id == organizationId);
 
             return await Task.FromResult(invite);
         }

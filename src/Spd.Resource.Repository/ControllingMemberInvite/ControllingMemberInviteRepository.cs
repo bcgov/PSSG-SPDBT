@@ -47,9 +47,9 @@ namespace Spd.Resource.Repository.ControllingMemberInvite
         {
             Spd_PortalUser? user = null;
             if (createInviteCmd.CreatedByUserId != null)
-                user = _dynaContext.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == createInviteCmd.CreatedByUserId).FirstOrDefault();
-            Account? biz = _dynaContext.AccountSet.Where(a => a.AccountId == createInviteCmd.BizId).FirstOrDefault();
-            Spd_BusinessContact? bizContact = _dynaContext.Spd_BusinessContactSet.Where(bc => bc.Spd_BusinessContactId == createInviteCmd.BizContactId).FirstOrDefault();
+                user = _dynaContext.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == createInviteCmd.CreatedByUserId);
+            Account? biz = _dynaContext.AccountSet.FirstOrDefault(a => a.AccountId == createInviteCmd.BizId);
+            Spd_BusinessContact? bizContact = _dynaContext.Spd_BusinessContactSet.FirstOrDefault(bc => bc.Spd_BusinessContactId == createInviteCmd.BizContactId);
             Spd_PortalInvitation invitation = _mapper.Map<Spd_PortalInvitation>(createInviteCmd);
             var encryptedInviteId = WebUtility.UrlEncode(_dataProtector.Protect(invitation.Spd_PortalInvitationId.ToString(), DateTimeOffset.UtcNow.AddDays(SpdConstants.ApplicationInviteValidDays)));
             invitation.Spd_InvitationLink = $"{createInviteCmd.HostUrl}{SpdConstants.BizPortalControllingMemberInviteLink}{encryptedInviteId}";
@@ -58,7 +58,7 @@ namespace Spd.Resource.Repository.ControllingMemberInvite
             if (user != null) invitation.Spd_InvitedBy = user.ToEntityReference();
             if (bizContact != null) invitation.Spd_BusinessContact = bizContact.ToEntityReference();
             Guid? serviceTypeId = DataverseContextLookupHelpers.GetServiceTypeGuid(ServiceTypeEnum.SECURITY_BUSINESS_LICENCE_CONTROLLING_MEMBER_CRC.ToString());
-            Spd_ServiceType? servicetype = serviceTypeId == null ? null : _dynaContext.Spd_ServiceTypeSet.Where(s => s.Spd_ServiceTypeId == serviceTypeId).FirstOrDefault();
+            Spd_ServiceType? servicetype = serviceTypeId == null ? null : _dynaContext.Spd_ServiceTypeSet.FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeId);
             if (servicetype != null)
             {
                 invitation.Spd_ServiceTypeId = servicetype.ToEntityReference();
@@ -69,10 +69,9 @@ namespace Spd.Resource.Repository.ControllingMemberInvite
         private async System.Threading.Tasks.Task UpdateApplicationInvitesAsync(ControllingMemberInviteUpdateCmd cmInviteUpdateCmd, CancellationToken cancellationToken)
         {
             Spd_PortalInvitation? invite = _dynaContext.Spd_PortalInvitationSet
-                 .Where(i => i.StateCode == Spd_PortalInvitation_StateCode.Active)
-                 .Where(i => i.Spd_InvitationType != null && (i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrc || i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrcUpdate))
-                 .Where(i => i.Spd_PortalInvitationId == cmInviteUpdateCmd.ControllingMemberInviteId)
-                 .FirstOrDefault();
+                 .FirstOrDefault(i => i.StateCode == Spd_PortalInvitation_StateCode.Active
+                    && i.Spd_InvitationType != null && (i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrc || i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrcUpdate)
+                    && i.Spd_PortalInvitationId == cmInviteUpdateCmd.ControllingMemberInviteId);
             if (invite == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "Invalid invite id");
 
@@ -104,10 +103,9 @@ namespace Spd.Resource.Repository.ControllingMemberInvite
                 throw new ApiException(HttpStatusCode.Accepted, "The invitation link is no longer valid.");
             }
             var invite = _dynaContext.Spd_PortalInvitationSet
-                .Where(i => i.Spd_PortalInvitationId == inviteId)
-                .Where(i => i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrc || i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrcUpdate)
-                .Where(i => i.StateCode != Spd_PortalInvitation_StateCode.Inactive)
-                .FirstOrDefault();
+                .FirstOrDefault(i => i.Spd_PortalInvitationId == inviteId
+                    && (i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrc || i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.ControllingMemberCrcUpdate)
+                    && i.StateCode != Spd_PortalInvitation_StateCode.Inactive);
             if (invite == null)
                 throw new ApiException(HttpStatusCode.Accepted, "The invitation link is no longer valid.");
 

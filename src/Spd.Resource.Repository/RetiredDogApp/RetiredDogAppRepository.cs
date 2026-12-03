@@ -75,8 +75,7 @@ internal class RetiredDogAppRepository : DogAppBaseRepository, IRetiredDogAppRep
 
             ct.ThrowIfCancellationRequested();
             app = _context.Spd_ApplicationSet
-                .Where(application => application.Spd_ApplicationId == cmd.LicenceAppId)
-                .FirstOrDefault()
+                .FirstOrDefault(application => application.Spd_ApplicationId == cmd.LicenceAppId)
                 ?? throw new ArgumentException("invalid app id");
 
             _mapper.Map<SaveRetiredDogAppCmd, ApplicationEntity>(cmd, app);
@@ -102,8 +101,7 @@ internal class RetiredDogAppRepository : DogAppBaseRepository, IRetiredDogAppRep
     {
         ct.ThrowIfCancellationRequested();
         ApplicationEntity? app = _context.Spd_ApplicationSet
-            .Where(application => application.Spd_ApplicationId == licenceApplicationId)
-            .FirstOrDefault();
+            .FirstOrDefault(application => application.Spd_ApplicationId == licenceApplicationId);
 
         if (app == null)
             throw new ApiException(HttpStatusCode.BadRequest, $"Cannot find the application for application id = {licenceApplicationId} ");
@@ -126,8 +124,7 @@ internal class RetiredDogAppRepository : DogAppBaseRepository, IRetiredDogAppRep
     {
         ct.ThrowIfCancellationRequested();
         ContactEntity applicant = _context.ContactSet
-            .Where(contact => contact.ContactId == applicantId)
-            .FirstOrDefault()
+            .FirstOrDefault(contact => contact.ContactId == applicantId)
             ?? throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the applicant");
 
         _mapper.Map<RetiredDogApp, ContactEntity>(appData, applicant);

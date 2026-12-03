@@ -61,23 +61,21 @@ namespace Spd.Resource.Repository.User
             }
 
             Spd_PortalInvitation? invite = _dynaContext.Spd_PortalInvitationSet
-                .Where(i => i.Spd_PortalInvitationId == inviteId)
-                .Where(i => i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.PortalUser)
-                .Where(i => i.StateCode != Spd_PortalInvitation_StateCode.Inactive)
-                .FirstOrDefault();
+                .FirstOrDefault(i => i.Spd_PortalInvitationId == inviteId
+                    && i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.PortalUser
+                    && i.StateCode != Spd_PortalInvitation_StateCode.Inactive);
             if (invite == null)
                 throw new ApiException(HttpStatusCode.Accepted, "The invitation link is no longer valid.");
 
             Account? verifyOrg = _dynaContext.AccountSet
-                .Where(a => a.Spd_OrgGuid == verify.OrgGuid.ToString())
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.Spd_OrgGuid == verify.OrgGuid.ToString());
             if (verifyOrg == null || invite.Spd_OrganizationId == null || invite.Spd_OrganizationId.Id != verifyOrg.AccountId)
                 throw new ApiException(HttpStatusCode.Accepted, "There is a mismatch between the invite organization and your bceid organization.");
 
             Spd_Identity? identity = _dynaContext.Spd_IdentitySet
-                .Where(i => i.Spd_UserGuid == verify.UserGuid.ToString() && i.Spd_OrgGuid == verify.OrgGuid.ToString())
-                .Where(i => i.StateCode == Spd_Identity_StateCode.Active)
-                .FirstOrDefault();
+                .FirstOrDefault(i => i.Spd_UserGuid == verify.UserGuid.ToString()
+                    && i.Spd_OrgGuid == verify.OrgGuid.ToString()
+                    && i.StateCode == Spd_Identity_StateCode.Active);
             if (identity == null)
             {
                 identity = new Spd_Identity
@@ -92,12 +90,11 @@ namespace Spd.Resource.Repository.User
             else
             {
                 Spd_PortalUser? dupUser = _dynaContext.Spd_PortalUserSet
-                    .Where(u => u.Spd_ServiceCategory == Spd_ServiceCategory.Screening || u.Spd_ServiceCategory == null)
-                    .Where(u => u.Spd_IdentityId != null && u.Spd_IdentityId.Id == identity.Spd_IdentityId)
-                    .Where(u => u.StateCode == Spd_PortalUser_StateCode.Active)
-                    .Where(u => u.Spd_OrganizationId != null && invite.Spd_OrganizationId != null && u.Spd_OrganizationId.Id == invite.Spd_OrganizationId.Id)
-                    .Where(u => u.Spd_PortalUserId != invite.Spd_PortalUserId.Id)
-                    .FirstOrDefault();
+                    .FirstOrDefault(u => (u.Spd_ServiceCategory == Spd_ServiceCategory.Screening || u.Spd_ServiceCategory == null)
+                        && u.Spd_IdentityId != null && u.Spd_IdentityId.Id == identity.Spd_IdentityId
+                        && u.StateCode == Spd_PortalUser_StateCode.Active
+                        && u.Spd_OrganizationId != null && invite.Spd_OrganizationId != null && u.Spd_OrganizationId.Id == invite.Spd_OrganizationId.Id
+                        && u.Spd_PortalUserId != invite.Spd_PortalUserId.Id);
                 if (dupUser != null)
                     throw new ApiException(HttpStatusCode.Accepted, "Your BCeID is already associated to a user in this organization.");
             }
@@ -121,7 +118,7 @@ namespace Spd.Resource.Repository.User
             if (createUserCmd.User.OrganizationId == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "Organization cannot be null");
 
-            Account? organization = _dynaContext.AccountSet.Where(a => a.AccountId == createUserCmd.User.OrganizationId).FirstOrDefault();
+            Account? organization = _dynaContext.AccountSet.FirstOrDefault(a => a.AccountId == createUserCmd.User.OrganizationId);
             if (organization == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "Cannot find organization");
 
@@ -131,7 +128,7 @@ namespace Spd.Resource.Repository.User
 
             if (createUserCmd.IdentityId != null)
             {
-                Spd_Identity? identity = _dynaContext.Spd_IdentitySet.Where(i => i.Spd_IdentityId == createUserCmd.IdentityId).FirstOrDefault();
+                Spd_Identity? identity = _dynaContext.Spd_IdentitySet.FirstOrDefault(i => i.Spd_IdentityId == createUserCmd.IdentityId);
                 if (identity != null)
                 {
                     user.Spd_IdentityId = identity.ToEntityReference();
@@ -148,7 +145,7 @@ namespace Spd.Resource.Repository.User
 
             if (DynamicsContextLookupHelpers.RoleGuidDictionary.TryGetValue(createUserCmd.User.ContactAuthorizationTypeCode.ToString(), out Guid roleId))
             {
-                Spd_Role? role = _dynaContext.Spd_RoleSet.Where(r => r.Spd_RoleId == roleId).FirstOrDefault();
+                Spd_Role? role = _dynaContext.Spd_RoleSet.FirstOrDefault(r => r.Spd_RoleId == roleId);
                 if (role != null)
                 {
                     _dynaContext.AddLink(role, new Relationship(Spd_Role.Fields.Spd_Spd_Role_Spd_PortalUser), user);
@@ -213,7 +210,7 @@ namespace Spd.Resource.Repository.User
 
                     if (DynamicsContextLookupHelpers.RoleGuidDictionary.TryGetValue(expectedRole, out Guid newRoleId))
                     {
-                        Spd_Role? newRole = _dynaContext.Spd_RoleSet.Where(r => r.Spd_RoleId == newRoleId).FirstOrDefault();
+                        Spd_Role? newRole = _dynaContext.Spd_RoleSet.FirstOrDefault(r => r.Spd_RoleId == newRoleId);
                         if (newRole != null)
                         {
                             _dynaContext.AddLink(newRole, new Relationship(Spd_Role.Fields.Spd_Spd_Role_Spd_PortalUser), user);
@@ -296,16 +293,14 @@ namespace Spd.Resource.Repository.User
         private Spd_PortalInvitation? GetPortalInvitationByUserId(Guid userId)
         {
             return _dynaContext.Spd_PortalInvitationSet
-                .Where(a => a.Spd_PortalUserId != null && a.Spd_PortalUserId.Id == userId)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.Spd_PortalUserId != null && a.Spd_PortalUserId.Id == userId);
         }
 
         private Task<Spd_PortalUser> GetUserById(Guid userId, CancellationToken ct)
         {
             Spd_PortalUser? user = _dynaContext.Spd_PortalUserSet
-                .Where(a => a.Spd_PortalUserId == userId)
-                .Where(u => u.Spd_ServiceCategory == Spd_ServiceCategory.Screening || u.Spd_ServiceCategory == null)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.Spd_PortalUserId == userId
+                    && (a.Spd_ServiceCategory == Spd_ServiceCategory.Screening || a.Spd_ServiceCategory == null));
 
             if (user == null)
                 throw new NotFoundException(HttpStatusCode.BadRequest, $"The user with userId '{userId}' cannot be found.");

@@ -18,7 +18,7 @@ internal partial class ApplicationRepository : IApplicationRepository
     public Guid? AddApplication(ApplicationCreateCmd createApplicationCmd)
     {
         Spd_Application? application = null;
-        Account? org = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.OrgId).FirstOrDefault();
+        Account? org = _context.AccountSet.FirstOrDefault(a => a.AccountId == createApplicationCmd.OrgId);
         if (org == null)
         {
             throw new InvalidOperationException($"cannot find org for {createApplicationCmd.OrgId}");
@@ -27,10 +27,10 @@ internal partial class ApplicationRepository : IApplicationRepository
         Spd_PortalUser? user = null;
         if (createApplicationCmd.CreatedByUserId != Guid.Empty)
         {
-            user = _context.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == createApplicationCmd.CreatedByUserId).FirstOrDefault();
+            user = _context.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == createApplicationCmd.CreatedByUserId);
         }
 
-        Team? serviceTeam = _context.TeamSet.Where(t => t.TeamId == Guid.Parse(DataverseConstants.Client_Service_Team_Guid)).FirstOrDefault();
+        Team? serviceTeam = _context.TeamSet.FirstOrDefault(t => t.TeamId == Guid.Parse(DataverseConstants.Client_Service_Team_Guid));
 
         Spd_ServiceType? servicetype = null;
         if (createApplicationCmd.ServiceType != null)
@@ -38,14 +38,14 @@ internal partial class ApplicationRepository : IApplicationRepository
             Guid? serviceTypeGuid = DataverseContextLookupHelpers.GetServiceTypeGuid(createApplicationCmd.ServiceType.ToString());
             if (serviceTypeGuid != null)
             {
-                servicetype = _context.Spd_ServiceTypeSet.Where(s => s.Spd_ServiceTypeId == serviceTypeGuid).FirstOrDefault();
+                servicetype = _context.Spd_ServiceTypeSet.FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
             }
         }
 
         Account? parentOrg = null;
         if (createApplicationCmd.ParentOrgId != null)
         {
-            parentOrg = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.ParentOrgId).FirstOrDefault();
+            parentOrg = _context.AccountSet.FirstOrDefault(a => a.AccountId == createApplicationCmd.ParentOrgId);
         }
 
         if (org != null && serviceTeam != null)
@@ -92,7 +92,7 @@ internal partial class ApplicationRepository : IApplicationRepository
 
     public async Task UpdateAsync(UpdateCmd cmd, CancellationToken ct)
     {
-        Spd_Application? app = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == cmd.ApplicationId).FirstOrDefault();
+        Spd_Application? app = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == cmd.ApplicationId);
         if (app == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Invalid ApplicationId");
 
@@ -120,13 +120,13 @@ internal partial class ApplicationRepository : IApplicationRepository
             ? new DateTime(searchApplicationQry.DateOfBirth.Value.Year, searchApplicationQry.DateOfBirth.Value.Month, searchApplicationQry.DateOfBirth.Value.Day)
             : null;
 
-        var application = _context.Spd_ApplicationSet.Where(o =>
+        var application = _context.Spd_ApplicationSet.FirstOrDefault(o =>
             o.Spd_OrganizationId != null && o.Spd_OrganizationId.Id == searchApplicationQry.OrgId &&
             o.Spd_FirstName == searchApplicationQry.GivenName &&
             o.Spd_LastName == searchApplicationQry.Surname &&
             o.Spd_DateOfBirth == dob &&
             o.StateCode != Spd_Application_StateCode.Inactive
-        ).FirstOrDefault();
+        );
 
         return await Task.FromResult(application != null);
     }
@@ -156,8 +156,7 @@ internal partial class ApplicationRepository : IApplicationRepository
     public async Task<ApplicationResult> QueryApplicationAsync(ApplicationQry query, CancellationToken ct)
     {
         var application = _context.Spd_ApplicationSet
-            .Where(r => r.Spd_ApplicationId == query.ApplicationId)
-            .FirstOrDefault();
+            .FirstOrDefault(r => r.Spd_ApplicationId == query.ApplicationId);
 
         _context.LoadProperty(application, nameof(Spd_Application.Spd_OrganizationId));
         _context.LoadProperty(application, nameof(Spd_Application.Spd_ApplicationId));
@@ -171,11 +170,11 @@ internal partial class ApplicationRepository : IApplicationRepository
         if (!createApplicationCmd.SharedClearanceId.HasValue)
             throw new ArgumentException("SharedClearanceId cannot be null");
 
-        Account? org = _context.AccountSet.Where(a => a.AccountId == createApplicationCmd.OrgId).FirstOrDefault();
+        Account? org = _context.AccountSet.FirstOrDefault(a => a.AccountId == createApplicationCmd.OrgId);
         if (org == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Cannot find organization.");
 
-        EbContact? contact = _context.ContactSet.Where(c => c.ContactId == createApplicationCmd.ContactId).FirstOrDefault();
+        EbContact? contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == createApplicationCmd.ContactId);
         if (contact == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Cannot find contact.");
 
@@ -183,15 +182,14 @@ internal partial class ApplicationRepository : IApplicationRepository
         _context.UpdateObject(contact);
 
         Spd_Clearance? clearance = _context.Spd_ClearanceSet
-            .Where(c => c.Spd_ClearanceId == createApplicationCmd.SharedClearanceId)
-            .FirstOrDefault();
+            .FirstOrDefault(c => c.Spd_ClearanceId == createApplicationCmd.SharedClearanceId);
         if (clearance == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Cannot find specified clearance.");
 
         EbIncident? caseIncident = null;
         if (clearance.Spd_CaseId != null)
         {
-            caseIncident = _context.IncidentSet.Where(i => i.IncidentId == clearance.Spd_CaseId.Id).FirstOrDefault();
+            caseIncident = _context.IncidentSet.FirstOrDefault(i => i.IncidentId == clearance.Spd_CaseId.Id);
         }
 
         Team? team;
@@ -199,13 +197,13 @@ internal partial class ApplicationRepository : IApplicationRepository
         if (caseIncident?.Spd_RiskLevel == Spd_RiskLevel.L2 || caseIncident?.Spd_RiskLevel == Spd_RiskLevel.L3)
         {
             Guid teamGuid = Guid.Parse(DataverseConstants.Screening_Risk_Assessment_Coordinator_Team_Guid);
-            team = _context.TeamSet.Where(t => t.TeamId == teamGuid).FirstOrDefault();
+            team = _context.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
             status = Spd_ClearanceAccess_StatusCode.Draft;
         }
         else
         {
             Guid teamGuid = Guid.Parse(DataverseConstants.Client_Service_Team_Guid);
-            team = _context.TeamSet.Where(t => t.TeamId == teamGuid).FirstOrDefault();
+            team = _context.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
             status = Spd_ClearanceAccess_StatusCode.Approved;
         }
 
@@ -231,14 +229,14 @@ internal partial class ApplicationRepository : IApplicationRepository
 
     private Spd_Alias? GetAlias(AliasCreateCmd aliasCreateCmd, EbContact contact)
     {
-        var matchingAlias = _context.Spd_AliasSet.Where(o =>
+        var matchingAlias = _context.Spd_AliasSet.FirstOrDefault(o =>
            o.Spd_FirstName == aliasCreateCmd.GivenName &&
            o.Spd_MiddleName1 == aliasCreateCmd.MiddleName1 &&
            o.Spd_MiddleName2 == aliasCreateCmd.MiddleName2 &&
            o.Spd_Surname == aliasCreateCmd.Surname &&
            o.StateCode != Spd_Alias_StateCode.Inactive &&
            o.Spd_ContactId != null && o.Spd_ContactId.Id == contact.ContactId
-       ).FirstOrDefault();
+       );
         return matchingAlias;
     }
 
@@ -248,23 +246,21 @@ internal partial class ApplicationRepository : IApplicationRepository
             ? new DateTime(createApplicationCmd.DateOfBirth.Value.Year, createApplicationCmd.DateOfBirth.Value.Month, createApplicationCmd.DateOfBirth.Value.Day)
             : null;
 
-        var contacts = _context.ContactSet
-            .Where(o =>
+        if (createApplicationCmd.DriversLicense == null || string.IsNullOrEmpty(createApplicationCmd.DriversLicense))
+        {
+            return _context.ContactSet.FirstOrDefault(o =>
+                o.FirstName == createApplicationCmd.GivenName &&
+                o.LastName == createApplicationCmd.Surname &&
+                o.Birthdate == dob &&
+                o.StateCode != Contact_StateCode.Inactive);
+        }
+
+        return _context.ContactSet.FirstOrDefault(o =>
             o.FirstName == createApplicationCmd.GivenName &&
             o.LastName == createApplicationCmd.Surname &&
             o.Birthdate == dob &&
-            o.StateCode != Contact_StateCode.Inactive);
-
-        if (createApplicationCmd.DriversLicense == null || string.IsNullOrEmpty(createApplicationCmd.DriversLicense))
-        {
-            return contacts.FirstOrDefault();
-        }
-        else
-        {
-            contacts = contacts
-            .Where(o => o.Spd_BcDriversLicense == null || o.Spd_BcDriversLicense == createApplicationCmd.DriversLicense);
-            return contacts.FirstOrDefault();
-        }
+            o.StateCode != Contact_StateCode.Inactive &&
+            (o.Spd_BcDriversLicense == null || o.Spd_BcDriversLicense == createApplicationCmd.DriversLicense));
     }
 
     private static string GetAppFilterString(AppFilterBy appFilterBy)
@@ -531,7 +527,7 @@ internal partial class ApplicationRepository : IApplicationRepository
             EbContact? existingContact = null;
             if (identity.Spd_ContactId != null)
             {
-                existingContact = _context.ContactSet.Where(c => c.ContactId == identity.Spd_ContactId.Id).FirstOrDefault();
+                existingContact = _context.ContactSet.FirstOrDefault(c => c.ContactId == identity.Spd_ContactId.Id);
             }
 
             if (existingContact != null)

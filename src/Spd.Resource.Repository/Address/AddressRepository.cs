@@ -46,7 +46,7 @@ internal class AddressRepository : IAddressRepository
         foreach (BranchAddr address in cmd.Addresses)
         {
             Spd_Address addressToCreate = _mapper.Map<Spd_Address>(address);
-            Account? biz = _context.AccountSet.Where(a => a.AccountId == cmd.BizId && a.StateCode != Account_StateCode.Inactive).FirstOrDefault();
+            Account? biz = _context.AccountSet.FirstOrDefault(a => a.AccountId == cmd.BizId && a.StateCode != Account_StateCode.Inactive);
 
             if (biz == null)
             {
@@ -67,10 +67,10 @@ internal class AddressRepository : IAddressRepository
     {
         foreach (var addressId in addressIds)
         {
-            Spd_Address? address = _context.Spd_AddressSet.Where(a =>
+            Spd_Address? address = _context.Spd_AddressSet.FirstOrDefault(a =>
                 a.Spd_AddressId == addressId &&
                 a.StateCode == Spd_Address_StateCode.Active
-            ).FirstOrDefault();
+            );
 
             if (address == null)
             {
@@ -91,10 +91,10 @@ internal class AddressRepository : IAddressRepository
     {
         foreach (BranchAddr address in cmd.Addresses)
         {
-            Spd_Address? existingAddress = _context.Spd_AddressSet.Where(a =>
+            Spd_Address? existingAddress = _context.Spd_AddressSet.FirstOrDefault(a =>
                 a.Spd_AddressId == address.BranchId &&
                 a.StateCode == Spd_Address_StateCode.Active
-            ).FirstOrDefault();
+            );
 
             if (existingAddress == null)
             {

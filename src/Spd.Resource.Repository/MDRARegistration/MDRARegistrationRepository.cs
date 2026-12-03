@@ -42,8 +42,7 @@ internal class MDRARegistrationRepository : IMDRARegistrationRepository
     public async Task<MDRARegistrationResp?> GetMDRARegistrationAsync(Guid registrationId, CancellationToken ct)
     {
         Spd_OrgRegistration? registration = _context.Spd_OrgRegistrationSet
-            .Where(a => a.Spd_OrgRegistrationId == registrationId)
-            .SingleOrDefault();
+            .SingleOrDefault(a => a.Spd_OrgRegistrationId == registrationId);
         if (registration == null)
             return null;
         var resp = _mapper.Map<MDRARegistrationResp>(registration);
@@ -56,13 +55,13 @@ internal class MDRARegistrationRepository : IMDRARegistrationRepository
     private void LinkTeam(string teamGuidStr, Spd_OrgRegistration registration)
     {
         Guid teamGuid = Guid.Parse(teamGuidStr);
-        Team? serviceTeam = _context.TeamSet.Where(t => t.TeamId == teamGuid).FirstOrDefault();
+        Team? serviceTeam = _context.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
         registration.OwnerId = serviceTeam?.ToEntityReference();
     }
 
     private void LinkType(Spd_OrgRegistration registration)
     {
-        Spd_OrganizationType? type = _context.Spd_OrganizationTypeSet.Where(t => t.Spd_Name == "MetalDealerRecycler").FirstOrDefault();
+        Spd_OrganizationType? type = _context.Spd_OrganizationTypeSet.FirstOrDefault(t => t.Spd_Name == "MetalDealerRecycler");
         registration.Spd_OrganizationTypeId = type?.ToEntityReference();
     }
 
@@ -70,9 +69,8 @@ internal class MDRARegistrationRepository : IMDRARegistrationRepository
     {
         Guid? serviceTypeId = DataverseContextLookupHelpers.GetServiceTypeGuid("MDRA");
         Spd_Licence? licence = _context.Spd_LicenceSet
-            .Where(l => l.Spd_LicenceId == expiredLicenceId)
-            .Where(l => l.Spd_LicenceType != null && l.Spd_LicenceType.Id == serviceTypeId)
-            .FirstOrDefault();
+            .FirstOrDefault(l => l.Spd_LicenceId == expiredLicenceId
+                && l.Spd_LicenceType != null && l.Spd_LicenceType.Id == serviceTypeId);
         if (licence == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Not Valid licenceId");
         registration.Spd_CurrentLicence = licence.ToEntityReference();

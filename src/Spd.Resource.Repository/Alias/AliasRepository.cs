@@ -21,7 +21,7 @@ internal class AliasRepository : IAliasRepository
 
     public async Task<Guid?> CreateAliasAsync(CreateAliasCommand cmd, CancellationToken ct)
     {
-        Spd.Utilities.Dataverse.EarlyBound.Contact? contact = _context.ContactSet.Where(c => c.ContactId == cmd.ContactId).FirstOrDefault();
+        Spd.Utilities.Dataverse.EarlyBound.Contact? contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == cmd.ContactId);
         if (contact == null)
         {
             _logger.LogError("Contact for alias creation was not found");
@@ -38,11 +38,11 @@ internal class AliasRepository : IAliasRepository
     {
         foreach (var aliasId in aliasIds)
         {
-            Spd_Alias? alias = _context.Spd_AliasSet.Where(a =>
+            Spd_Alias? alias = _context.Spd_AliasSet.FirstOrDefault(a =>
                 a.Spd_AliasId == aliasId &&
                 a.StateCode == Spd_Alias_StateCode.Active &&
                 a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
-            ).FirstOrDefault();
+            );
 
             if (alias == null)
             {
@@ -63,11 +63,11 @@ internal class AliasRepository : IAliasRepository
     {
         foreach (AliasResp alias in cmd.Aliases)
         {
-            Spd_Alias? existingAlias = _context.Spd_AliasSet.Where(a =>
+            Spd_Alias? existingAlias = _context.Spd_AliasSet.FirstOrDefault(a =>
                 a.Spd_AliasId == alias.Id &&
                 a.StateCode == Spd_Alias_StateCode.Active &&
                 a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
-            ).FirstOrDefault();
+            );
 
             if (existingAlias == null)
             {
@@ -98,7 +98,7 @@ internal class AliasRepository : IAliasRepository
 
     private Spd_Alias? AliasExists(Spd_Alias newAlias, Spd.Utilities.Dataverse.EarlyBound.Contact contact)
     {
-        var matchingAlias = _context.Spd_AliasSet.Where(o =>
+        var matchingAlias = _context.Spd_AliasSet.FirstOrDefault(o =>
            o.Spd_FirstName == newAlias.Spd_FirstName &&
            o.Spd_MiddleName1 == newAlias.Spd_MiddleName1 &&
            o.Spd_MiddleName2 == newAlias.Spd_MiddleName2 &&
@@ -106,7 +106,7 @@ internal class AliasRepository : IAliasRepository
            o.StateCode != Spd_Alias_StateCode.Inactive &&
            o.Spd_ContactId != null && o.Spd_ContactId.Id == contact.ContactId &&
            o.Spd_Source == Spd_Alias_Spd_Source.UserEntered
-       ).FirstOrDefault();
+       );
 
         return matchingAlias;
     }

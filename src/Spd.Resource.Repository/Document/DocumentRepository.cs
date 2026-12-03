@@ -40,8 +40,7 @@ internal class DocumentRepository : IDocumentRepository
     public async Task<DocumentResp> GetAsync(Guid docUrlId, CancellationToken ct)
     {
         var document = _context.Bcgov_DocumentUrlSet
-            .Where(d => d.Bcgov_DocumentUrlId == docUrlId)
-            .FirstOrDefault();
+            .FirstOrDefault(d => d.Bcgov_DocumentUrlId == docUrlId);
         return _mapper.Map<DocumentResp>(document);
     }
 
@@ -116,7 +115,7 @@ internal class DocumentRepository : IDocumentRepository
 
     private async Task<DocumentResp> DocumentReactivateAsync(ReactivateDocumentCmd cmd, CancellationToken ct)
     {
-        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.Where(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.FirstOrDefault(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId);
         if (documenturl == null) { return null; }
         documenturl.StateCode = Bcgov_DocumentUrl_StateCode.Active;
         documenturl.StatusCode = Bcgov_DocumentUrl_StatusCode.Active;
@@ -381,7 +380,7 @@ internal class DocumentRepository : IDocumentRepository
 
     private async Task<DocumentResp> DocumentDeactivateAsync(DeactivateDocumentCmd cmd, CancellationToken ct)
     {
-        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.Where(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.FirstOrDefault(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId);
         if (documenturl == null) { return null; }
         documenturl.StateCode = Bcgov_DocumentUrl_StateCode.Inactive;
         documenturl.StatusCode = Bcgov_DocumentUrl_StatusCode.Inactive;

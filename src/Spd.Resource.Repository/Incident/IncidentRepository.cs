@@ -56,9 +56,8 @@ internal class IncidentRepository : IIncidentRepository
     private async Task<IncidentResp> UpdateIncidentAsync(UpdateIncidentCmd cmd, CancellationToken ct)
     {
         var incident = _context.IncidentSet
-            .Where(i => i.Spd_ApplicationId != null && i.Spd_ApplicationId.Id == cmd.ApplicationId)
             .OrderByDescending(i => i.CreatedOn)
-            .FirstOrDefault();
+            .FirstOrDefault(i => i.Spd_ApplicationId != null && i.Spd_ApplicationId.Id == cmd.ApplicationId);
 
         if (incident == null) { return null; }
 

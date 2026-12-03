@@ -37,9 +37,9 @@ internal class DocumentTemplateRepository : IDocumentTemplateRepository
             DocTemplateTypeEnum.ClearanceLetter => "Clearance Letter",
             _ => throw new NotSupportedException()
         };
-        bcgov_template? template = await _context.bcgov_templates.Where(t => t.statecode != Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.StateCode_Inactive)
-            .Where(t => t.bcgov_name == templateName)
-            .FirstOrDefaultAsync(ct);
+        bcgov_template? template = await _context.bcgov_templates
+            .FirstOrDefaultAsync(t => t.statecode != Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.StateCode_Inactive
+                && t.bcgov_name == templateName, ct);
 
         if (template == null)
         {

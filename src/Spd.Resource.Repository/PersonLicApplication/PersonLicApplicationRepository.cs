@@ -36,7 +36,7 @@ internal class PersonLicApplicationRepository : IPersonLicApplicationRepository
             }
             else
             {
-                var licence = _context.Spd_LicenceSet.Where(l => l.Spd_LicenceId == cmd.ExpiredLicenceId).FirstOrDefault();
+                var licence = _context.Spd_LicenceSet.FirstOrDefault(l => l.Spd_LicenceId == cmd.ExpiredLicenceId);
                 if (licence != null)
                 {
                     app.Spd_CurrentExpiredLicenceId = licence.ToEntityReference();
@@ -49,7 +49,7 @@ internal class PersonLicApplicationRepository : IPersonLicApplicationRepository
                 if (licence.Spd_LicenceHolder == null)
                     throw new ApiException(HttpStatusCode.BadRequest, "cannot find the expired licence holder. ");
 
-                ContactEntity? existingContact = _context.ContactSet.Where(c => c.ContactId == licence.Spd_LicenceHolder.Id).FirstOrDefault();
+                ContactEntity? existingContact = _context.ContactSet.FirstOrDefault(c => c.ContactId == licence.Spd_LicenceHolder.Id);
                 if (existingContact == null)
                     throw new ApiException(HttpStatusCode.BadRequest, "cannot find the expired licence holder. ");
 
@@ -62,12 +62,12 @@ internal class PersonLicApplicationRepository : IPersonLicApplicationRepository
         {
             if (cmd.OriginalApplicationId != null)
             {
-                Spd_Application? originApp = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == cmd.OriginalApplicationId).FirstOrDefault();
+                Spd_Application? originApp = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == cmd.OriginalApplicationId);
                 if (originApp == null || originApp.Spd_ApplicantId == null)
                     throw new ArgumentException("for replace, renew or update, original application id cannot be null");
 
                 //for replace, renew, update, "contact" is already exists, so, do update.
-                ContactEntity? existingContact = _context.ContactSet.Where(c => c.ContactId == originApp.Spd_ApplicantId.Id).FirstOrDefault();
+                ContactEntity? existingContact = _context.ContactSet.FirstOrDefault(c => c.ContactId == originApp.Spd_ApplicantId.Id);
                 if (existingContact == null)
                     throw new ArgumentException("for replace, renew or update, original application id cannot be null");
 
@@ -113,8 +113,7 @@ internal class PersonLicApplicationRepository : IPersonLicApplicationRepository
         if (cmd.LicenceAppId != null)
         {
             app = _context.Spd_ApplicationSet
-                .Where(a => a.Spd_ApplicationId == cmd.LicenceAppId)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.Spd_ApplicationId == cmd.LicenceAppId);
             if (app == null)
                 throw new ArgumentException("invalid app id");
 
@@ -127,7 +126,7 @@ internal class PersonLicApplicationRepository : IPersonLicApplicationRepository
         {
             app = _mapper.Map<Spd_Application>(cmd);
             _context.AddObject(app);
-            var contact = _context.ContactSet.Where(l => l.ContactId == cmd.ApplicantId).FirstOrDefault();
+            var contact = _context.ContactSet.FirstOrDefault(l => l.ContactId == cmd.ApplicantId);
             if (contact != null)
             {
                 app.Spd_ApplicantId = contact.ToEntityReference();

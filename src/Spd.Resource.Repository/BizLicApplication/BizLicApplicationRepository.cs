@@ -28,8 +28,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             throw new ArgumentException("For replace, renew or update, original licence id cannot be null.");
 
         Spd_Application? originalApp = _context.Spd_ApplicationSet
-            .Where(a => a.Spd_ApplicationId == cmd.OriginalApplicationId)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.Spd_ApplicationId == cmd.OriginalApplicationId);
 
         if (originalApp == null)
             throw new ArgumentException("Original business licence application was not found.");
@@ -82,9 +81,8 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         if (cmd.LicenceAppId != null)
         {
             app = _context.Spd_ApplicationSet
-                .Where(a => a.Spd_ApplicationId == cmd.LicenceAppId)
-                .Where(a => a.StateCode != Spd_Application_StateCode.Inactive)
-                .FirstOrDefault() ?? throw new ArgumentException("Application Id was not found.");
+                .FirstOrDefault(a => a.Spd_ApplicationId == cmd.LicenceAppId && a.StateCode != Spd_Application_StateCode.Inactive)
+                ?? throw new ArgumentException("Application Id was not found.");
 
             _context.LoadProperty(app, nameof(Spd_Application.Spd_Application_Spd_LicenceCategory));
             _mapper.Map(cmd, app);
@@ -138,8 +136,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
     public async Task<BizLicApplicationResp> GetBizLicApplicationAsync(Guid licenceApplicationId, CancellationToken ct)
     {
         Spd_Application? app = _context.Spd_ApplicationSet
-            .Where(a => a.Spd_ApplicationId == licenceApplicationId)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.Spd_ApplicationId == licenceApplicationId);
 
         if (app == null)
             throw new ApiException(HttpStatusCode.BadRequest, $"Cannot find the application for application id = {licenceApplicationId} ");
@@ -239,7 +236,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         }
         else
         {
-            bizContact = _context.Spd_BusinessContactSet.Where(b => b.Spd_BusinessContactId == bizContactId).FirstOrDefault();
+            bizContact = _context.Spd_BusinessContactSet.FirstOrDefault(b => b.Spd_BusinessContactId == bizContactId);
 
             if (bizContact == null)
                 throw new ArgumentException("business contact not found");
@@ -262,7 +259,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
     {
         if (applicantSwlLicenceId != null)
         {
-            Spd_Licence? licence = _context.Spd_LicenceSet.Where(l => l.Spd_LicenceId == applicantSwlLicenceId).FirstOrDefault();
+            Spd_Licence? licence = _context.Spd_LicenceSet.FirstOrDefault(l => l.Spd_LicenceId == applicantSwlLicenceId);
             if (licence != null)
             {
                 app.Spd_ApplicantSWLNumberId = licence.ToEntityReference();
@@ -283,8 +280,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             _context.AddLink(bizContact, new Relationship(Spd_BusinessContact.Fields.Spd_BusinessContact_Spd_Application), app);
 
         Spd_Position? position = _context.Spd_PositionSet
-            .Where(p => p.Spd_Name == PositionEnum.PrivateInvestigatorManager.ToString())
-            .FirstOrDefault();
+            .FirstOrDefault(p => p.Spd_Name == PositionEnum.PrivateInvestigatorManager.ToString());
 
         if (position == null)
             return;
@@ -310,9 +306,8 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         }
 
         Spd_BusinessContact? bizContact = bizContacts
-            .Where(b => b.Spd_Position_Spd_BusinessContact != null && b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId))
-            .Where(b => b.Spd_BusinessContact_Spd_Application != null && b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId))
-            .FirstOrDefault();
+            .FirstOrDefault(b => b.Spd_Position_Spd_BusinessContact != null && b.Spd_Position_Spd_BusinessContact.Any(p => p.Spd_PositionId == positionId)
+                && b.Spd_BusinessContact_Spd_Application != null && b.Spd_BusinessContact_Spd_Application.Any(a => a.Spd_ApplicationId == app.Spd_ApplicationId));
 
         if (bizContact == null)
             return;
@@ -372,9 +367,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
     private Spd_Licence GetLicence(Guid licenceId)
     {
         Spd_Licence? licence = _context.Spd_LicenceSet
-            .Where(l => l.Spd_LicenceId == licenceId)
-            .Where(l => l.StateCode == Spd_Licence_StateCode.Active)
-            .FirstOrDefault();
+            .FirstOrDefault(l => l.Spd_LicenceId == licenceId && l.StateCode == Spd_Licence_StateCode.Active);
 
         if (licence == null)
             throw new ArgumentException($"cannot find the licence with licenceId : {licenceId}");
@@ -385,14 +378,13 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
     private Account? GetOrgById(Guid orgId)
     {
         return _context.AccountSet
-            .Where(a => a.AccountId == orgId)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.AccountId == orgId);
     }
 
     private void LinkTeam(string teamGuidStr, Spd_Application app)
     {
         Guid teamGuid = Guid.Parse(teamGuidStr);
-        Team? serviceTeam = _context.TeamSet.Where(t => t.TeamId == teamGuid).FirstOrDefault();
+        Team? serviceTeam = _context.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
         if (serviceTeam != null)
             app.OwnerId = serviceTeam.ToEntityReference();
     }
@@ -407,8 +399,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             return;
 
         Spd_ServiceType? serviceType = _context.Spd_ServiceTypeSet
-            .Where(s => s.Spd_ServiceTypeId == serviceTypeGuid)
-            .FirstOrDefault();
+            .FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
 
         if (serviceType != null)
             app.Spd_ServiceTypeId = serviceType.ToEntityReference();
@@ -419,7 +410,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         if (licenceId == null)
             return;
 
-        Spd_Licence? licence = _context.Spd_LicenceSet.Where(l => l.Spd_LicenceId == licenceId).FirstOrDefault();
+        Spd_Licence? licence = _context.Spd_LicenceSet.FirstOrDefault(l => l.Spd_LicenceId == licenceId);
         if (licence != null)
             app.Spd_CurrentExpiredLicenceId = licence.ToEntityReference();
     }
@@ -429,7 +420,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
         if (portalUserId == null)
             return;
 
-        Spd_PortalUser? portalUser = _context.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == portalUserId).FirstOrDefault();
+        Spd_PortalUser? portalUser = _context.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == portalUserId);
         if (portalUser != null)
             app.Spd_SubmittedBy = portalUser.ToEntityReference();
     }
@@ -440,8 +431,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             throw new ArgumentException("Application Id is required to process categories.");
 
         Spd_Application trackedApp = _context.Spd_ApplicationSet
-            .Where(a => a.Spd_ApplicationId == app.Spd_ApplicationId)
-            .FirstOrDefault() ?? throw new ArgumentException($"Application Id {app.Spd_ApplicationId} was not found.");
+            .FirstOrDefault(a => a.Spd_ApplicationId == app.Spd_ApplicationId) ?? throw new ArgumentException($"Application Id {app.Spd_ApplicationId} was not found.");
 
         _context.LoadProperty(trackedApp, nameof(Spd_Application.Spd_Application_Spd_LicenceCategory));
 
@@ -450,7 +440,7 @@ internal class BizLicApplicationRepository : IBizLicApplicationRepository
             if (!Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.LicenceCategoryDictionary.TryGetValue(category.ToString(), out Guid categoryId))
                 throw new ArgumentException($"licence category not found for {category}");
 
-            Spd_LicenceCategory? cat = _context.Spd_LicenceCategorySet.Where(c => c.Spd_LicenceCategoryId == categoryId).FirstOrDefault();
+            Spd_LicenceCategory? cat = _context.Spd_LicenceCategorySet.FirstOrDefault(c => c.Spd_LicenceCategoryId == categoryId);
             if (cat == null)
                 continue;
 

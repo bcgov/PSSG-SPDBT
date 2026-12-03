@@ -47,8 +47,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
             {
                 ct.ThrowIfCancellationRequested();
                 ApplicationEntity? originalApp = _dataverseContext.Spd_ApplicationSet
-                    .Where(application => application.Spd_ApplicationId == cmd.OriginalApplicationId)
-                    .FirstOrDefault();
+                    .FirstOrDefault(application => application.Spd_ApplicationId == cmd.OriginalApplicationId);
                 if (originalApp == null)
                     throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the original application for renewal or replacement");
 
@@ -106,8 +105,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
     {
         ct.ThrowIfCancellationRequested();
         ApplicationEntity? app = _dataverseContext.Spd_ApplicationSet
-            .Where(application => application.Spd_ApplicationId == licenceApplicationId)
-            .FirstOrDefault();
+            .FirstOrDefault(application => application.Spd_ApplicationId == licenceApplicationId);
 
         if (app == null)
             throw new ApiException(HttpStatusCode.BadRequest, $"Cannot find the application for application id = {licenceApplicationId} ");
@@ -183,8 +181,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
     {
         ct.ThrowIfCancellationRequested();
         ApplicationEntity? app = _dataverseContext.Spd_ApplicationSet
-            .Where(application => application.Spd_ApplicationId == appId)
-            .FirstOrDefault();
+            .FirstOrDefault(application => application.Spd_ApplicationId == appId);
         if (app == null)
             throw new ArgumentException("invalid app id");
 
@@ -307,8 +304,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
     {
         ct.ThrowIfCancellationRequested();
         ContactEntity? applicant = _dataverseContext.ContactSet
-            .Where(contact => contact.ContactId == applicantId)
-            .FirstOrDefault();
+            .FirstOrDefault(contact => contact.ContactId == applicantId);
         if (applicant == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the applicant");
 
@@ -322,8 +318,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
         ct.ThrowIfCancellationRequested();
         Guid teamId = Guid.Parse(DataverseConstants.Licensing_Client_Service_Team_Guid);
         return _dataverseContext.TeamSet
-            .Where(team => team.TeamId == teamId)
-            .FirstOrDefault();
+            .FirstOrDefault(team => team.TeamId == teamId);
     }
 
     private void AddTrainingSchool(
@@ -350,8 +345,7 @@ internal class GDSDAppRepository : DogAppBaseRepository, IGDSDAppRepository
 
         ct.ThrowIfCancellationRequested();
         Account? organization = _dataverseContext.AccountSet
-            .Where(account => account.AccountId == organizationId)
-            .FirstOrDefault();
+            .FirstOrDefault(account => account.AccountId == organizationId);
         graduation.Spd_OrganizationId = organization?.ToEntityReference();
     }
 

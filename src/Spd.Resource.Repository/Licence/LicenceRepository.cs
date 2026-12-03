@@ -20,8 +20,7 @@ internal class LicenceRepository : ILicenceRepository
     {
         ct.ThrowIfCancellationRequested();
         Spd_Licence? licence = _context.Spd_LicenceSet
-            .Where(l => l.Spd_LicenceId == licenceId)
-            .FirstOrDefault();
+            .FirstOrDefault(l => l.Spd_LicenceId == licenceId);
 
         return _mapper.Map<LicenceBasicResp?>(licence);
     }
@@ -30,8 +29,7 @@ internal class LicenceRepository : ILicenceRepository
     {
         ct.ThrowIfCancellationRequested();
         Spd_Licence? licence = _context.Spd_LicenceSet
-            .Where(l => l.Spd_LicenceId == licenceId)
-            .FirstOrDefault();
+            .FirstOrDefault(l => l.Spd_LicenceId == licenceId);
 
         if (licence != null)
             LoadLicenceDetails(licence, ct);
@@ -120,8 +118,7 @@ internal class LicenceRepository : ILicenceRepository
     {
         ct.ThrowIfCancellationRequested();
         Spd_Licence? lic = _context.Spd_LicenceSet
-            .Where(i => i.Spd_LicenceId == cmd.LicenceID)
-            .FirstOrDefault();
+            .FirstOrDefault(i => i.Spd_LicenceId == cmd.LicenceID);
         if (lic == null)
             throw new ApiException(System.Net.HttpStatusCode.BadRequest, "Invalid licenceId");
 

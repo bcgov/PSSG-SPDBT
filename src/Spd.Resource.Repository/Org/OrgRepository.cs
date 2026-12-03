@@ -42,7 +42,7 @@ namespace Spd.Resource.Repository.Org
 
         private async Task<OrgManageResult?> OrgUpdateAsync(OrgUpdateCmd updateOrgCmd, CancellationToken ct)
         {
-            Account? org = _dynaContext.AccountSet.Where(p => p.AccountId == updateOrgCmd.Org.Id).FirstOrDefault();
+            Account? org = _dynaContext.AccountSet.FirstOrDefault(p => p.AccountId == updateOrgCmd.Org.Id);
             if (org == null)
             {
                 throw new ApiException(HttpStatusCode.BadRequest, $"Cannot find the updating org with orgId = {updateOrgCmd.Org.Id}");
@@ -77,7 +77,7 @@ namespace Spd.Resource.Repository.Org
 
         private async Task<OrgManageResult?> OrgGuidUpdateAsync(OrgGuidUpdateCmd updateOrgGuidCmd, CancellationToken ct)
         {
-            Account? org = _dynaContext.AccountSet.Where(a => a.AccountId == updateOrgGuidCmd.OrgId).FirstOrDefault();
+            Account? org = _dynaContext.AccountSet.FirstOrDefault(a => a.AccountId == updateOrgGuidCmd.OrgId);
             if (org == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the organization.");
 
@@ -114,24 +114,24 @@ namespace Spd.Resource.Repository.Org
 
             if (string.IsNullOrEmpty(searchQry.GenericEmail))
             {
-                Account? org = _dynaContext.AccountSet.Where(a =>
+                Account? org = _dynaContext.AccountSet.FirstOrDefault(a =>
                     a.Name == searchQry.OrganizationName &&
                     a.Address1_PostalCode == searchQry.MailingPostalCode &&
                     a.Spd_OrganizationTypeId != null && a.Spd_OrganizationTypeId.Id == typeGuid &&
                     a.StateCode != Account_StateCode.Inactive
-                ).FirstOrDefault();
+                );
                 return org != null;
             }
             else
             {
                 // use email in the check
-                Account? org = _dynaContext.AccountSet.Where(a =>
+                Account? org = _dynaContext.AccountSet.FirstOrDefault(a =>
                     a.Name == searchQry.OrganizationName &&
                     a.Address1_PostalCode == searchQry.MailingPostalCode &&
                     a.EmailAddress1 == searchQry.GenericEmail &&
                     a.Spd_OrganizationTypeId != null && a.Spd_OrganizationTypeId.Id == typeGuid &&
                     a.StateCode != Account_StateCode.Inactive
-                ).FirstOrDefault();
+                );
                 return org != null;
             }
         }

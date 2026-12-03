@@ -24,8 +24,7 @@ internal class EventRepository : IEventRepository
     public async Task<EventResp?> GetAsync(Guid eventId, CancellationToken ct)
     {
         Spd_EventQueue? eventQueue = _context.Spd_EventQueueSet
-            .Where(e => e.Spd_EventQueueId == eventId)
-            .FirstOrDefault();
+            .FirstOrDefault(e => e.Spd_EventQueueId == eventId);
 
         return _mapper.Map<EventResp>(eventQueue);
     }
@@ -66,8 +65,7 @@ internal class EventRepository : IEventRepository
     public async Task<Unit> ManageAsync(EventUpdateCmd cmd, CancellationToken ct)
     {
         Spd_EventQueue? eventQueue = _context.Spd_EventQueueSet
-            .Where(e => e.Spd_EventQueueId == cmd.Id)
-            .FirstOrDefault();
+            .FirstOrDefault(e => e.Spd_EventQueueId == cmd.Id);
 
         if (eventQueue != null)
         {
@@ -86,8 +84,7 @@ internal class EventRepository : IEventRepository
             foreach (var cmd in cmds)
             {
                 Spd_EventQueue? eventQueue = _context.Spd_EventQueueSet
-                    .Where(e => e.Spd_EventQueueId == cmd.Id)
-                    .FirstOrDefault();
+                    .FirstOrDefault(e => e.Spd_EventQueueId == cmd.Id);
 
                 if (eventQueue != null)
                 {

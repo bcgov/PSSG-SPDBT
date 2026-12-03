@@ -48,15 +48,14 @@ namespace Spd.Resource.Repository.Registration
             _dynaContext.AddObject(orgregistration);
 
             Guid teamGuid = Guid.Parse(DataverseConstants.Client_Service_Team_Guid);
-            Team? serviceTeam = _dynaContext.TeamSet.Where(t => t.TeamId == teamGuid).FirstOrDefault();
+            Team? serviceTeam = _dynaContext.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
             if (serviceTeam != null)
                 orgregistration.OwnerId = serviceTeam.ToEntityReference();
 
             if (DynamicsContextLookupHelpers.OrganizationTypeGuidDictionary.TryGetValue(key, out Guid organizationTypeGuid))
             {
                 Spd_OrganizationType? orgType = _dynaContext.Spd_OrganizationTypeSet
-                    .Where(o => o.Spd_OrganizationTypeId == organizationTypeGuid)
-                    .FirstOrDefault();
+                    .FirstOrDefault(o => o.Spd_OrganizationTypeId == organizationTypeGuid);
 
                 if (orgType != null)
                     orgregistration.Spd_OrganizationTypeId = orgType.ToEntityReference();
@@ -65,7 +64,7 @@ namespace Spd.Resource.Repository.Registration
             _dynaContext.UpdateObject(orgregistration);
             _dynaContext.SaveChanges();
 
-            Spd_OrgRegistration? orgReg = _dynaContext.Spd_OrgRegistrationSet.Where(o => o.Spd_OrgRegistrationId == orgregistration.Spd_OrgRegistrationId).FirstOrDefault();
+            Spd_OrgRegistration? orgReg = _dynaContext.Spd_OrgRegistrationSet.FirstOrDefault(o => o.Spd_OrgRegistrationId == orgregistration.Spd_OrgRegistrationId);
             if (orgReg != null)
             {
                 orgReg.Spd_PreregistrationLink = $"{createRegistrationCmd.HostUrl}org-registration/registration/{orgReg.Spd_RegistrationNumber}";

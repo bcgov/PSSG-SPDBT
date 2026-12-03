@@ -70,9 +70,7 @@ namespace Spd.Resource.Repository.Biz
         public async Task<BizResult?> GetBizAsync(Guid accountId, CancellationToken ct, bool includeMainOffice = false)
         {
             Account? biz = _context.AccountSet
-                .Where(a => a.StateCode != Account_StateCode.Inactive)
-                .Where(a => a.AccountId == accountId)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.StateCode != Account_StateCode.Inactive && a.AccountId == accountId);
 
             if (biz == null) throw new ApiException(HttpStatusCode.NotFound);
 
@@ -111,9 +109,7 @@ namespace Spd.Resource.Repository.Biz
         private async Task<BizResult?> UpdateBizAsync(UpdateBizCmd updateBizCmd, CancellationToken ct)
         {
             Account? biz = _context.AccountSet
-                .Where(a => a.StateCode != Account_StateCode.Inactive)
-                .Where(a => a.AccountId == updateBizCmd.Id)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.StateCode != Account_StateCode.Inactive && a.AccountId == updateBizCmd.Id);
 
             if (biz == null) throw new ApiException(HttpStatusCode.NotFound);
 
@@ -142,13 +138,10 @@ namespace Spd.Resource.Repository.Biz
             }
 
             Spd_ServiceType? st = _context.Spd_ServiceTypeSet
-                .Where(s => s.Spd_ServiceTypeId == serviceTypeGuid)
-                .FirstOrDefault();
+                .FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
 
             Account? biz = _context.AccountSet
-                .Where(a => a.StateCode != Account_StateCode.Inactive)
-                .Where(a => a.AccountId == updateBizServiceTypeCmd.BizId)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.StateCode != Account_StateCode.Inactive && a.AccountId == updateBizServiceTypeCmd.BizId);
 
             if (biz == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "cannot find the biz");
@@ -214,14 +207,10 @@ namespace Spd.Resource.Repository.Biz
                 throw new ApiException(HttpStatusCode.BadRequest, "cannot find the service type");
             }
 
-            Spd_ServiceType? st = _context.Spd_ServiceTypeSet
-                .Where(s => s.Spd_ServiceTypeId == serviceTypeGuid)
-                .FirstOrDefault();
+            Spd_ServiceType? st = _context.Spd_ServiceTypeSet.FirstOrDefault(s => s.Spd_ServiceTypeId == serviceTypeGuid);
 
-            Account? biz = _context.AccountSet
-                .Where(a => a.StateCode != Account_StateCode.Inactive)
-                .Where(a => a.AccountId == addBizServiceTypeCmd.BizId)
-                .FirstOrDefault();
+            Account? biz = _context.AccountSet.FirstOrDefault(a => a.StateCode != Account_StateCode.Inactive
+                && a.AccountId == addBizServiceTypeCmd.BizId);
 
             if (biz == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "cannot find the biz");
@@ -255,9 +244,7 @@ namespace Spd.Resource.Repository.Biz
             }
 
             Spd_Licence? newLicence = _context.Spd_LicenceSet
-                .Where(l => l.Spd_LicenceId == licenceId)
-                .Where(l => l.StateCode == Spd_Licence_StateCode.Active)
-                .FirstOrDefault();
+                .FirstOrDefault(l => l.Spd_LicenceId == licenceId && l.StateCode == Spd_Licence_StateCode.Active);
 
             if (newLicence != null)
             {
@@ -280,9 +267,7 @@ namespace Spd.Resource.Repository.Biz
             if (validSpContact == null)
             {
                 Spd_Licence? newLicence = _context.Spd_LicenceSet
-                    .Where(l => l.Spd_LicenceId == licenceId)
-                    .Where(l => l.StateCode == Spd_Licence_StateCode.Active)
-                    .FirstOrDefault();
+                    .FirstOrDefault(l => l.Spd_LicenceId == licenceId && l.StateCode == Spd_Licence_StateCode.Active);
 
                 if (newLicence == null)
                 {

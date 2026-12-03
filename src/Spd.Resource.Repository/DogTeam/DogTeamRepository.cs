@@ -21,8 +21,7 @@ internal class DogTeamRepository : IDogTeamRepository
     public async Task<DogTeamResp> GetAsync(Guid id, CancellationToken ct)
     {
         Spd_DogTeam? dogteam = _context.Spd_DogTeamSet
-            .Where(d => d.Spd_DogTeamId == id)
-            .FirstOrDefault();
+            .FirstOrDefault(d => d.Spd_DogTeamId == id);
 
         if (dogteam == null) return null;
 
@@ -30,7 +29,7 @@ internal class DogTeamRepository : IDogTeamRepository
 
         if (dogteam.Spd_DogId != null)
         {
-            Spd_Dog? dog = _context.Spd_DogSet.Where(d => d.Spd_DogId == dogteam.Spd_DogId.Id).FirstOrDefault();
+            Spd_Dog? dog = _context.Spd_DogSet.FirstOrDefault(d => d.Spd_DogId == dogteam.Spd_DogId.Id);
             if (dog != null)
             {
                 response.DogBreed = dog.Spd_Breed;
@@ -45,7 +44,7 @@ internal class DogTeamRepository : IDogTeamRepository
 
         if (dogteam.Spd_ContactId != null)
         {
-            ContactEntity? contact = _context.ContactSet.Where(c => c.ContactId == dogteam.Spd_ContactId.Id).FirstOrDefault();
+            ContactEntity? contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == dogteam.Spd_ContactId.Id);
             if (contact != null)
             {
                 response.HandlerFirstName = contact.FirstName;

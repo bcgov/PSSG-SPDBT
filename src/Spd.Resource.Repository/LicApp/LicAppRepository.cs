@@ -25,7 +25,7 @@ internal class LicAppRepository : ILicAppRepository
         CancellationToken ct,
         LicenceTermEnum? term = null)
     {
-        Spd_Application? app = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == applicationId).FirstOrDefault();
+        Spd_Application? app = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == applicationId);
         if (app == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Invalid ApplicationId");
 

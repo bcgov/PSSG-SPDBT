@@ -48,11 +48,11 @@ internal class DelegateRepository : IDelegateRepository
 
     private async Task<DelegateResp> CreateDelegateAsync(CreateDelegateCmd c, CancellationToken ct)
     {
-        Spd_Application? app = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == c.ApplicationId).FirstOrDefault();
+        Spd_Application? app = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == c.ApplicationId);
         if (app == null) throw new ArgumentException("cannot find application");
 
         Spd_PortalUser? user = c.PortalUserId != null
-            ? _context.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == c.PortalUserId).FirstOrDefault()
+            ? _context.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == c.PortalUserId)
             : null;
 
         Spd_Delegate d = _mapper.Map<Spd_Delegate>(c);
@@ -72,7 +72,7 @@ internal class DelegateRepository : IDelegateRepository
 
     private async Task<DelegateResp> DeleteDelegateAsync(DeleteDelegateCmd c, CancellationToken ct)
     {
-        Spd_Delegate? d = _context.Spd_DelegateSet.Where(x => x.Spd_DelegateId == c.Id).FirstOrDefault();
+        Spd_Delegate? d = _context.Spd_DelegateSet.FirstOrDefault(x => x.Spd_DelegateId == c.Id);
         if (d == null) throw new ArgumentException("cannot find delegate");
 
         d.StateCode = Spd_Delegate_StateCode.Inactive;

@@ -57,8 +57,7 @@ internal class DogTrainerAppRepository : DogAppBaseRepository, IDogTrainerAppRep
         ct.ThrowIfCancellationRequested();
 
         Spd_Application? app = ebContext.Spd_ApplicationSet
-            .Where(a => a.Spd_ApplicationId == appId)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.Spd_ApplicationId == appId);
 
         if (app != null)
         {
@@ -118,7 +117,7 @@ internal class DogTrainerAppRepository : DogAppBaseRepository, IDogTrainerAppRep
             ebContext.AddLink(app, new Relationship(Spd_Application.Fields.Spd_Application_Spd_DogTrainingSchool_ApplicationId), trainEvent);
             trainEvent.Spd_ApplicantId = applicant.ToEntityReference();
 
-            var school = ebContext.AccountSet.Where(a => a.AccountId == appData.AccreditedSchoolId).FirstOrDefault();
+            var school = ebContext.AccountSet.FirstOrDefault(a => a.AccountId == appData.AccreditedSchoolId);
             if (school != null)
             {
                 trainEvent.Spd_OrganizationId = school.ToEntityReference();

@@ -27,8 +27,7 @@ namespace Spd.Resource.Repository.BizContact
         public async Task<BizContactResp?> GetBizContactAsync(Guid bizContactId, CancellationToken ct, bool includeInactive = false)
         {
             Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet
-                .Where(c => c.Spd_BusinessContactId == bizContactId)
-                .FirstOrDefault();
+                .FirstOrDefault(c => c.Spd_BusinessContactId == bizContactId);
 
             if (bizContact == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the business contact");
@@ -85,7 +84,7 @@ namespace Spd.Resource.Repository.BizContact
                 .Where(c => c.Spd_OrganizationId != null && c.Spd_OrganizationId.Id == bizId)
                 .ToList();
 
-            Spd_Application? bizApp = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == bizAppId).FirstOrDefault();
+            Spd_Application? bizApp = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == bizAppId);
             if (bizApp == null)
                 throw new ApiException(HttpStatusCode.BadRequest, "cannot find business application");
 
@@ -110,7 +109,7 @@ namespace Spd.Resource.Repository.BizContact
 
         private async Task<Guid?> CreateBizContactAsync(BizContactCreateCmd cmd, CancellationToken ct)
         {
-            Account? biz = _context.AccountSet.Where(a => a.AccountId == cmd.BizContact.BizId).FirstOrDefault();
+            Account? biz = _context.AccountSet.FirstOrDefault(a => a.AccountId == cmd.BizContact.BizId);
             if (biz == null)
                 throw new ApiException(HttpStatusCode.BadRequest, $"account {cmd.BizContact.BizId} does not exist.");
 
@@ -119,7 +118,7 @@ namespace Spd.Resource.Repository.BizContact
 
             if (cmd.BizContact.ContactId != null)
             {
-                Spd.Utilities.Dataverse.EarlyBound.Contact? c = _context.ContactSet.Where(x => x.ContactId == cmd.BizContact.ContactId).FirstOrDefault();
+                Spd.Utilities.Dataverse.EarlyBound.Contact? c = _context.ContactSet.FirstOrDefault(x => x.ContactId == cmd.BizContact.ContactId);
                 if (c == null)
                     throw new ApiException(HttpStatusCode.BadRequest, $"invalid contact {cmd.BizContact.ContactId.Value}");
                 bizContact.Spd_ContactId = c.ToEntityReference();
@@ -128,8 +127,7 @@ namespace Spd.Resource.Repository.BizContact
             if (cmd.BizContact.LicenceId != null)
             {
                 Spd_Licence? swlLic = _context.Spd_LicenceSet
-                    .Where(l => l.Spd_LicenceId == cmd.BizContact.LicenceId && l.StateCode == Spd_Licence_StateCode.Active)
-                    .FirstOrDefault();
+                    .FirstOrDefault(l => l.Spd_LicenceId == cmd.BizContact.LicenceId && l.StateCode == Spd_Licence_StateCode.Active);
                 Guid swlServiceTypeId = DataverseContextLookupHelpers.ServiceTypeGuidDictionary[ServiceTypeEnum.SecurityWorkerLicence.ToString()];
                 if (swlLic == null || swlLic.Spd_LicenceType == null || swlLic.Spd_LicenceType.Id != swlServiceTypeId)
                     throw new ApiException(HttpStatusCode.BadRequest, $"invalid licence {cmd.BizContact.LicenceId}");
@@ -144,7 +142,7 @@ namespace Spd.Resource.Repository.BizContact
 
         private async Task<Guid?> DeleteBizContactAsync(BizContactDeleteCmd cmd, CancellationToken ct)
         {
-            Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.Where(x => x.Spd_BusinessContactId == cmd.BizContactId).FirstOrDefault();
+            Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.FirstOrDefault(x => x.Spd_BusinessContactId == cmd.BizContactId);
 
             if (bizContact == null)
                 throw new ApiException(HttpStatusCode.BadRequest, $"business contact with id {cmd.BizContactId} not found.");
@@ -187,7 +185,7 @@ namespace Spd.Resource.Repository.BizContact
 
         private async Task<Guid?> UpdateBizContactAsync(BizContactUpdateCmd cmd, CancellationToken ct)
         {
-            Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.Where(x => x.Spd_BusinessContactId == cmd.BizContactId).FirstOrDefault();
+            Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.FirstOrDefault(x => x.Spd_BusinessContactId == cmd.BizContactId);
             if (bizContact == null) throw new ApiException(HttpStatusCode.BadRequest, "Cannot find the member.");
             if (bizContact.Spd_Role != Spd_BusinessContact_Spd_Role.ControllingMember && bizContact.Spd_Role != Spd_BusinessContact_Spd_Role.BusinessManager)
                 throw new ApiException(HttpStatusCode.BadRequest, "Cannot update non-stakeholder.");

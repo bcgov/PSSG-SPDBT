@@ -46,11 +46,11 @@ internal class PaymentRepository : IPaymentRepository
 
     private async Task<Guid> PaymentCreateAsync(CreatePaymentCmd cmd, CancellationToken ct)
     {
-        Spd_Application? application = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == cmd.ApplicationId).FirstOrDefault();
+        Spd_Application? application = _context.Spd_ApplicationSet.FirstOrDefault(a => a.Spd_ApplicationId == cmd.ApplicationId);
         if (application == null)
             throw new ArgumentException("invalid application id");
 
-        Spd_Payment? payment = _context.Spd_PaymentSet.Where(p => p.Spd_PaymentId == cmd.PaymentId).FirstOrDefault();
+        Spd_Payment? payment = _context.Spd_PaymentSet.FirstOrDefault(p => p.Spd_PaymentId == cmd.PaymentId);
         if (payment != null)
         {
             //payment should not exist, so, should not get here.
@@ -69,7 +69,7 @@ internal class PaymentRepository : IPaymentRepository
 
     private async Task<Guid> PaymentUpdateAsync(UpdatePaymentCmd cmd, CancellationToken ct)
     {
-        Spd_Payment? payment = _context.Spd_PaymentSet.Where(p => p.Spd_PaymentId == cmd.PaymentId).FirstOrDefault();
+        Spd_Payment? payment = _context.Spd_PaymentSet.FirstOrDefault(p => p.Spd_PaymentId == cmd.PaymentId);
         if (payment == null) throw new ApiException(HttpStatusCode.BadRequest, "The payment does not exist.");
         payment = _mapper.Map(cmd, payment);
         if (cmd.PaymentStatus != null)

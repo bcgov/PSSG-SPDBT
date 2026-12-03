@@ -61,8 +61,7 @@ internal partial class ApplicationRepository : IApplicationRepository
     public async Task<BulkAppsCreateResp> AddBulkAppsAsync(BulkAppsCreateCmd cmd, CancellationToken ct)
     {
         Account? org = _context.AccountSet
-            .Where(a => a.AccountId == cmd.OrgId)
-            .SingleOrDefault();
+            .SingleOrDefault(a => a.AccountId == cmd.OrgId);
 
         if (org == null)
             throw new ApiException(HttpStatusCode.PreconditionFailed, "Invalid organization or user.");
@@ -71,8 +70,8 @@ internal partial class ApplicationRepository : IApplicationRepository
         Spd_ServiceType? servicetype = org.Spd_Account_Spd_ServiceType
             .FirstOrDefault(s => s.Spd_ServiceCategory == Spd_ServiceCategory.Screening);
 
-        Spd_PortalUser? user = _context.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == cmd.UserId).FirstOrDefault();
-        Team? team = _context.TeamSet.Where(t => t.TeamId == Guid.Parse(DataverseConstants.Client_Service_Team_Guid)).FirstOrDefault();
+        Spd_PortalUser? user = _context.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == cmd.UserId);
+        Team? team = _context.TeamSet.FirstOrDefault(t => t.TeamId == Guid.Parse(DataverseConstants.Client_Service_Team_Guid));
 
         if (user == null || team == null)
             throw new ApiException(HttpStatusCode.PreconditionFailed, "Invalid organization or user.");

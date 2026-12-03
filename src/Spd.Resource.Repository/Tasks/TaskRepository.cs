@@ -38,7 +38,7 @@ internal class TaskRepository : ITaskRepository
 
         if (cmd.RegardingContactId != null)
         {
-            ContactEntity? contact = _context.ContactSet.Where(c => c.ContactId == cmd.RegardingContactId).FirstOrDefault();
+            ContactEntity? contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == cmd.RegardingContactId);
             if (contact == null)
             {
                 throw new ArgumentException($"cannot find contact for contactid = {cmd.RegardingContactId}.");
@@ -48,7 +48,7 @@ internal class TaskRepository : ITaskRepository
 
         if (cmd.RegardingCaseId != null)
         {
-            IncidentEntity? incident = _context.IncidentSet.Where(c => c.IncidentId == cmd.RegardingCaseId).FirstOrDefault();
+            IncidentEntity? incident = _context.IncidentSet.FirstOrDefault(c => c.IncidentId == cmd.RegardingCaseId);
             if (incident == null)
             {
                 throw new ArgumentException($"cannot find incident for incidentid = {cmd.RegardingCaseId}.");
@@ -58,7 +58,7 @@ internal class TaskRepository : ITaskRepository
 
         if (cmd.RegardingAccountId != null)
         {
-            Account? account = _context.AccountSet.Where(c => c.AccountId == cmd.RegardingAccountId).FirstOrDefault();
+            Account? account = _context.AccountSet.FirstOrDefault(c => c.AccountId == cmd.RegardingAccountId);
             if (account == null)
             {
                 throw new ArgumentException($"cannot find account for accountid = {cmd.RegardingAccountId}.");
@@ -68,7 +68,7 @@ internal class TaskRepository : ITaskRepository
 
         if (cmd.AssignedTeamId != null)
         {
-            Team? serviceTeam = _context.TeamSet.Where(team => team.TeamId == cmd.AssignedTeamId).FirstOrDefault();
+            Team? serviceTeam = _context.TeamSet.FirstOrDefault(team => team.TeamId == cmd.AssignedTeamId);
             if (serviceTeam != null)
             {
                 t.OwnerId = new EntityReference(Team.EntityLogicalName, serviceTeam.TeamId!.Value);
@@ -77,7 +77,7 @@ internal class TaskRepository : ITaskRepository
 
         if (cmd.LicenceId != null)
         {
-            Spd_Licence? lic = _context.Spd_LicenceSet.Where(licence => licence.Spd_LicenceId == cmd.LicenceId).FirstOrDefault();
+            Spd_Licence? lic = _context.Spd_LicenceSet.FirstOrDefault(licence => licence.Spd_LicenceId == cmd.LicenceId);
             if (lic != null)
             {
                 t.Spd_LicenceId = new EntityReference(Spd_Licence.EntityLogicalName, lic.Spd_LicenceId!.Value);

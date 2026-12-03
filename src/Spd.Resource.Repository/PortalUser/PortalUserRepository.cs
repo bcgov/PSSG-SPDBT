@@ -61,25 +61,24 @@ internal class PortalUserRepository : IPortalUserRepository
         }
 
         var invite = _context.Spd_PortalInvitationSet
-            .Where(i => i.Spd_PortalInvitationId == inviteId)
-            .Where(i => i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.PortalUser)
-            .Where(i => i.StateCode != Spd_PortalInvitation_StateCode.Inactive)
-            .FirstOrDefault();
+            .FirstOrDefault(i => i.Spd_PortalInvitationId == inviteId
+                && i.Spd_InvitationType == Spd_PortalInvitation_Spd_InvitationType.PortalUser
+                && i.StateCode != Spd_PortalInvitation_StateCode.Inactive);
 
 
         if (invite == null)
             throw new ApiException(HttpStatusCode.Accepted, "The invitation link is no longer valid.");
         Account? inviteOrg = invite.Spd_OrganizationId == null
             ? null
-            : _context.AccountSet.Where(a => a.AccountId == invite.Spd_OrganizationId.Id).FirstOrDefault();
+            : _context.AccountSet.FirstOrDefault(a => a.AccountId == invite.Spd_OrganizationId.Id);
         if (!string.Equals(inviteOrg?.Spd_OrgGuid, verify.OrgGuid.ToString(), StringComparison.InvariantCultureIgnoreCase))
             throw new ApiException(HttpStatusCode.Accepted, "There is a mismatch between the invite organization and your bceid organization.");
 
         //verified, now add/link identity to user.
         Spd_Identity? identity = _context.Spd_IdentitySet
-            .Where(i => i.Spd_UserGuid == verify.UserGuid.ToString() && i.Spd_OrgGuid == verify.OrgGuid.ToString())
-            .Where(i => i.StateCode == Spd_Identity_StateCode.Active)
-            .FirstOrDefault();
+            .FirstOrDefault(i => i.Spd_UserGuid == verify.UserGuid.ToString()
+                && i.Spd_OrgGuid == verify.OrgGuid.ToString()
+                && i.StateCode == Spd_Identity_StateCode.Active);
         if (identity == null)
         {
             identity = new Spd_Identity()
@@ -95,12 +94,11 @@ internal class PortalUserRepository : IPortalUserRepository
         {
             //check if current org already has the same user
             Spd_PortalUser? dupUser = _context.Spd_PortalUserSet
-                .Where(u => u.Spd_ServiceCategory == Spd_ServiceCategory.Licensing)
-                .Where(u => u.Spd_IdentityId != null && u.Spd_IdentityId.Id == identity.Spd_IdentityId)
-                .Where(u => u.StateCode == Spd_PortalUser_StateCode.Active)
-                .Where(u => u.Spd_OrganizationId != null && invite.Spd_OrganizationId != null && u.Spd_OrganizationId.Id == invite.Spd_OrganizationId.Id)
-                .Where(u => u.Spd_PortalUserId != (invite.Spd_PortalUserId == null ? null : invite.Spd_PortalUserId.Id))
-                .FirstOrDefault();
+                .FirstOrDefault(u => u.Spd_ServiceCategory == Spd_ServiceCategory.Licensing
+                    && u.Spd_IdentityId != null && u.Spd_IdentityId.Id == identity.Spd_IdentityId
+                    && u.StateCode == Spd_PortalUser_StateCode.Active
+                    && u.Spd_OrganizationId != null && invite.Spd_OrganizationId != null && u.Spd_OrganizationId.Id == invite.Spd_OrganizationId.Id
+                    && u.Spd_PortalUserId != (invite.Spd_PortalUserId == null ? null : invite.Spd_PortalUserId.Id));
             if (dupUser != null)
                 throw new ApiException(HttpStatusCode.Accepted, "Your BCeID is already associated to a user in this organization.");
         }
@@ -159,7 +157,7 @@ internal class PortalUserRepository : IPortalUserRepository
             results = userList.Where(u =>
             {
                 if (u.Spd_OrganizationId == null) return false;
-                Account? org = _context.AccountSet.Where(a => a.AccountId == u.Spd_OrganizationId.Id).FirstOrDefault();
+                Account? org = _context.AccountSet.FirstOrDefault(a => a.AccountId == u.Spd_OrganizationId.Id);
                 return org?.ParentAccountId?.Id == qry.ParentOrgId;
             });
         }
@@ -168,7 +166,7 @@ internal class PortalUserRepository : IPortalUserRepository
             results = userList.Where(u =>
             {
                 bool orgMatch = u.Spd_OrganizationId?.Id == qry.OrgIdOrParentOrgId;
-                Account? org = u.Spd_OrganizationId == null ? null : _context.AccountSet.Where(a => a.AccountId == u.Spd_OrganizationId.Id).FirstOrDefault();
+                Account? org = u.Spd_OrganizationId == null ? null : _context.AccountSet.FirstOrDefault(a => a.AccountId == u.Spd_OrganizationId.Id);
                 bool parentMatch = org?.ParentAccountId?.Id == qry.OrgIdOrParentOrgId;
                 return orgMatch || parentMatch;
             });
@@ -204,8 +202,7 @@ internal class PortalUserRepository : IPortalUserRepository
     private Spd_PortalInvitation? GetPortalInvitationByUserId(Guid userId)
     {
         var spd_portalinvitation = _context.Spd_PortalInvitationSet
-            .Where(a => a.Spd_PortalUserId != null && a.Spd_PortalUserId.Id == userId)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.Spd_PortalUserId != null && a.Spd_PortalUserId.Id == userId);
 
         return spd_portalinvitation;
     }
@@ -223,12 +220,12 @@ internal class PortalUserRepository : IPortalUserRepository
 
         if (c.OrgId != null && portalUser.Spd_OrganizationId?.Id != c.OrgId)
         {
-            org = _context.AccountSet.Where(a => a.AccountId == c.OrgId).FirstOrDefault();
+            org = _context.AccountSet.FirstOrDefault(a => a.AccountId == c.OrgId);
             portalUser.Spd_OrganizationId = org?.ToEntityReference();
         }
         if (c.IdentityId != null && portalUser.Spd_IdentityId?.Id != c.IdentityId)
         {
-            identity = _context.Spd_IdentitySet.Where(i => i.Spd_IdentityId == c.IdentityId).FirstOrDefault();
+            identity = _context.Spd_IdentitySet.FirstOrDefault(i => i.Spd_IdentityId == c.IdentityId);
             portalUser.Spd_IdentityId = identity?.ToEntityReference();
         }
 
@@ -257,7 +254,7 @@ internal class PortalUserRepository : IPortalUserRepository
     {
         Spd_PortalUser portaluser = _mapper.Map<Spd_PortalUser>(c);
         _context.AddObject(portaluser);
-        Account? org = _context.AccountSet.Where(a => a.AccountId == c.OrgId).FirstOrDefault();
+        Account? org = _context.AccountSet.FirstOrDefault(a => a.AccountId == c.OrgId);
         if (org == null)
         {
             _logger.LogError($"no valid org is found by orgId {c.OrgId}");
@@ -268,7 +265,7 @@ internal class PortalUserRepository : IPortalUserRepository
         Spd_Identity? identity = null;
         if (c.IdentityId != null)
         {
-            identity = _context.Spd_IdentitySet.Where(i => i.Spd_IdentityId == c.IdentityId).FirstOrDefault();
+            identity = _context.Spd_IdentitySet.FirstOrDefault(i => i.Spd_IdentityId == c.IdentityId);
             if (identity == null)
             {
                 _logger.LogError($"no valid identity for {c.IdentityId}");
@@ -312,7 +309,7 @@ internal class PortalUserRepository : IPortalUserRepository
 
     private async Task<Spd_PortalUser> GetUserById(Guid userId, CancellationToken ct)
     {
-        var user = _context.Spd_PortalUserSet.Where(u => u.Spd_PortalUserId == userId).FirstOrDefault();
+        var user = _context.Spd_PortalUserSet.FirstOrDefault(u => u.Spd_PortalUserId == userId);
 
         if (user?.StateCode == Spd_PortalUser_StateCode.Inactive)
             throw new InactiveException(HttpStatusCode.BadRequest, $"User '{userId}' is inactive.");
@@ -334,6 +331,6 @@ internal class PortalUserRepository : IPortalUserRepository
         if (string.IsNullOrEmpty(roleKey))
             return null;
 
-        return _context.Spd_RoleSet.Where(r => r.Spd_Name == roleKey).FirstOrDefault();
+        return _context.Spd_RoleSet.FirstOrDefault(r => r.Spd_Name == roleKey);
     }
 }

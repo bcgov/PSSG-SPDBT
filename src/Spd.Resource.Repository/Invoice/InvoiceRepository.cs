@@ -53,8 +53,7 @@ internal class InvoiceRepository : IInvoiceRepository
     private async Task<InvoiceResp> UpdateInvoiceAsync(UpdateInvoiceCmd c)
     {
         Spd_Invoice? invoice = _context.Spd_InvoiceSet
-            .Where(i => i.Spd_InvoiceId == c.InvoiceId)
-            .FirstOrDefault();
+            .FirstOrDefault(i => i.Spd_InvoiceId == c.InvoiceId);
         if (invoice == null)
             throw new InvalidOperationException("Cannot find the correct invoice.");
         if (c.InvoiceStatus != null)

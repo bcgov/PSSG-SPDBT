@@ -22,13 +22,12 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
     {
         // get parent business license application
         Spd_Application? bizLicApplication = _context.Spd_ApplicationSet
-                .Where(a => a.Spd_ApplicationId == cmd.ParentBizLicApplicationId)
-                .SingleOrDefault();
+                .SingleOrDefault(a => a.Spd_ApplicationId == cmd.ParentBizLicApplicationId);
 
         if (bizLicApplication == null)
             throw new ArgumentException("Parent business licence application was not found.");
 
-        Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.Where(x => x.Spd_BusinessContactId == cmd.BizContactId).FirstOrDefault();
+        Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.FirstOrDefault(x => x.Spd_BusinessContactId == cmd.BizContactId);
         if (bizContact == null) throw new ArgumentException("Business contact was not found.");
         ContactDataver? contact = null;
         if (bizContact.Spd_ContactId == null)
@@ -45,7 +44,7 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
         }
         else
         {
-            contact = _context.ContactSet.Where(c => c.ContactId == bizContact.Spd_ContactId.Id).FirstOrDefault();
+            contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == bizContact.Spd_ContactId.Id);
             await UpdatePersonalInformationAsync(cmd, contact, ct);
         }
 
@@ -57,9 +56,8 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
 
         //link to biz
         Account? account = _context.AccountSet
-            .Where(a => a.AccountId == bizLicApplication.Spd_ApplicantId.Id)
-            .Where(a => a.StateCode == Account_StateCode.Active)
-            .FirstOrDefault();
+            .FirstOrDefault(a => a.AccountId == bizLicApplication.Spd_ApplicantId.Id
+                && a.StateCode == Account_StateCode.Active);
         if (account != null)
         {
             //set organization lookup
@@ -80,8 +78,7 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
     public async Task<ControllingMemberCrcApplicationResp> GetCrcApplicationAsync(Guid controllingMemberApplicationId, CancellationToken ct)
     {
         Spd_Application? app = _context.Spd_ApplicationSet
-            .Where(a => a.Spd_ApplicationId == controllingMemberApplicationId)
-            .SingleOrDefault();
+            .SingleOrDefault(a => a.Spd_ApplicationId == controllingMemberApplicationId);
 
         if (app == null)
             throw new ArgumentException("invalid app id");
@@ -104,15 +101,14 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
     {
         // get parent business license application
         Spd_Application? bizLicApplication = _context.Spd_ApplicationSet
-                .Where(a => a.Spd_ApplicationId == cmd.ParentBizLicApplicationId)
-                .SingleOrDefault();
+                .SingleOrDefault(a => a.Spd_ApplicationId == cmd.ParentBizLicApplicationId);
 
         if (bizLicApplication == null)
             throw new ArgumentException("Parent business licence application was not found.");
 
-        Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.Where(x => x.Spd_BusinessContactId == cmd.BizContactId).FirstOrDefault();
+        Spd_BusinessContact? bizContact = _context.Spd_BusinessContactSet.FirstOrDefault(x => x.Spd_BusinessContactId == cmd.BizContactId);
         ContactDataver? contact = _context.ContactSet
-            .Where(c => c.ContactId == cmd.ContactId).SingleOrDefault();
+            .SingleOrDefault(c => c.ContactId == cmd.ContactId);
 
         if (contact != null)
         {
@@ -128,7 +124,7 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
         if (cmd.ControllingMemberAppId != null)
         {
             app = _context.Spd_ApplicationSet
-                .Where(a => a.Spd_ApplicationId == cmd.ControllingMemberAppId).FirstOrDefault();
+                .FirstOrDefault(a => a.Spd_ApplicationId == cmd.ControllingMemberAppId);
             if (app == null)
                 throw new ArgumentException("invalid app id");
 
@@ -154,9 +150,8 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
 
             //link to biz
             Account? account = _context.AccountSet
-                .Where(a => a.AccountId == bizLicApplication.Spd_ApplicantId.Id)
-                .Where(a => a.StateCode == Account_StateCode.Active)
-                .FirstOrDefault();
+                .FirstOrDefault(a => a.AccountId == bizLicApplication.Spd_ApplicantId.Id
+                    && a.StateCode == Account_StateCode.Active);
             if (account != null)
             {
                 //set organization lookup
@@ -195,11 +190,11 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
         contact = await _context.UpdateContact(contact, newContact, null, aliasesToAdd, ct, cmd.IsPartialSaving);
         foreach (var aliasId in aliasesToRemove)
         {
-            Spd_Alias? alias = _context.Spd_AliasSet.Where(a =>
+            Spd_Alias? alias = _context.Spd_AliasSet.FirstOrDefault(a =>
                 a.Spd_AliasId == aliasId &&
                 a.StateCode == Spd_Alias_StateCode.Active &&
                 a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
-            ).FirstOrDefault();
+            );
 
             if (alias != null)
             {
@@ -210,11 +205,11 @@ public class ControllingMemberCrcRepository : IControllingMemberCrcRepository
         }
         foreach (AliasResp alias in modifiedAliases)
         {
-            Spd_Alias? existingAlias = _context.Spd_AliasSet.Where(a =>
+            Spd_Alias? existingAlias = _context.Spd_AliasSet.FirstOrDefault(a =>
                 a.Spd_AliasId == alias.Id &&
                 a.StateCode == Spd_Alias_StateCode.Active &&
                 a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
-            ).FirstOrDefault();
+            );
 
             if (existingAlias != null)
             {
