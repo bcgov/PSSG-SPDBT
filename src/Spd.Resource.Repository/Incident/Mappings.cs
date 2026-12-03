@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.Xrm.Sdk;
 using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Resource.Repository.Incident
@@ -15,6 +16,7 @@ namespace Spd.Resource.Repository.Incident
                     OrgId = src.Spd_OrganizationId != null ? src.Spd_OrganizationId.Id : null,
                     Title = src.Title ?? string.Empty,
                     ApproverName = src.Spd_DSGApproverName,
+                    ApproverTitle = TryGetAliasedString(src, "spd_approver.spd_title"),
                     Conditions = Enumerable.Empty<Condition>()
                 });
 
@@ -24,6 +26,21 @@ namespace Spd.Resource.Repository.Incident
                     Id = src.Spd_LicenceConditionId ?? Guid.Empty,
                     Name = src.Spd_ConditionName ?? string.Empty
                 });
+        }
+
+        private static string TryGetAliasedString(Entity entity, string key)
+        {
+            if (!entity.Attributes.TryGetValue(key, out object? raw))
+            {
+                return "";
+            }
+
+            if (raw is not AliasedValue alias)
+            {
+                return "";
+            }
+
+            return alias.Value as string ?? "";
         }
     }
 }
