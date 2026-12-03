@@ -44,8 +44,8 @@ import { FileUploadComponent } from '@app/shared/components/file-upload.componen
 						<mat-radio-button
 							[value]="securityGuardRequirementCodes.CategorySecurityGuard_BasicSecurityTrainingNoCertificate"
 						>
-							Completion of the Basic Security Training course through the JIBC after December 15, 2025 (certificate no
-							longer required).
+							Completion of the Basic Security Training course through the JIBC (certificate no longer required). The
+							Security Licensing Unit will verify completion of course with the JIBC.
 						</mat-radio-button>
 					</mat-radio-group>
 					@if (
@@ -131,7 +131,7 @@ export class LicenceCategorySecurityGuardComponent implements LicenceChildSteppe
 		this.workerApplicationService.hasValueChanged = true;
 	}
 
-		onChangeDocumentType(_event: MatRadioChange): void {
+	onChangeDocumentType(_event: MatRadioChange): void {
 		this.workerApplicationService.hasValueChanged = true;
 		this.attachments.setValue([]);
 	}
