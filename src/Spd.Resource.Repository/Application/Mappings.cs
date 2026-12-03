@@ -7,6 +7,7 @@ using Spd.Utilities.Dataverse;
 using Spd.Utilities.Shared.Tools;
 using Spd.Utilities.Dataverse.EarlyBound;
 using CrmContact = Spd.Utilities.Dataverse.EarlyBound.Contact;
+using CrmIncident = Spd.Utilities.Dataverse.EarlyBound.Incident;
 
 namespace Spd.Resource.Repository.Application
 {
@@ -168,10 +169,10 @@ namespace Spd.Resource.Repository.Application
 
         private static string? GetStatusCodeString(object? statusCode) => statusCode?.ToString();
 
-        private static Guid GetOrgIdFromRelatedIncident(Incident? incident) =>
+        private static Guid GetOrgIdFromRelatedIncident(CrmIncident? incident) =>
             incident?.Spd_OrganizationId?.Id ?? Guid.Empty;
 
-        private static Guid GetApplicationIdFromRelatedIncident(Incident? incident) =>
+        private static Guid GetApplicationIdFromRelatedIncident(CrmIncident? incident) =>
             incident?.Spd_ApplicationId?.Id ?? Guid.Empty;
 
         private static DateTime? GetDateTime(DateOnly? value) =>
