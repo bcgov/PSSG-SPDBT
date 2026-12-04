@@ -6,6 +6,7 @@ using Spd.Utilities.Shared.Exceptions;
 using System.Net;
 
 namespace Spd.Resource.Repository.DocumentTemplate;
+
 internal class DocumentTemplateRepository : IDocumentTemplateRepository
 {
     private readonly DynamicsContext _context;
@@ -38,8 +39,9 @@ internal class DocumentTemplateRepository : IDocumentTemplateRepository
             _ => throw new NotSupportedException()
         };
         bcgov_template? template = await _context.bcgov_templates
-            .FirstOrDefaultAsync(t => t.statecode != Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.StateCode_Inactive
-                && t.bcgov_name == templateName, ct);
+            .Where(t => t.statecode != Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.StateCode_Inactive
+                && t.bcgov_name == templateName)
+            .FirstOrDefaultAsync(ct);
 
         if (template == null)
         {
@@ -47,8 +49,8 @@ internal class DocumentTemplateRepository : IDocumentTemplateRepository
         }
 
         bcgov_GenerateDocumentWithAEMResponse response = await template.bcgov_GenerateDocumentWithAEM(cmd.RegardingObjectId.ToString()).GetValueAsync(ct);
-        
-        if(response.IsSuccess==null || !(bool)response.IsSuccess)
+
+        if (response.IsSuccess == null || !(bool)response.IsSuccess)
             throw new ApiException(HttpStatusCode.InternalServerError, "Document generated failed.");
 
         var result = _mapper.Map<GeneratedDocumentResp>(response);

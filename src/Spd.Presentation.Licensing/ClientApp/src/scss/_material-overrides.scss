@@ -66,6 +66,11 @@ a {
 .mat-stepper-horizontal,
 .mat-stepper-vertical {
 	background-color: var(--color-primary-lightest) !important;
+
+	// Turn off the step slide/expand animation. Safari/WebKit can leave the newly selected step
+	// unpainted or clipped after the animated height/transform change (SPDBT-4710).
+	// !important is needed to override the inline value Material sets on the host element.
+	--mat-stepper-animation-duration: 0ms !important;
 }
 
 // do not allow navigation by clicking on step
