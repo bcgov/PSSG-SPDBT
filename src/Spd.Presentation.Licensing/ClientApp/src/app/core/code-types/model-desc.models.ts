@@ -236,7 +236,7 @@ export const RestraintDocumentTypes: SelectOptions[] = [
 		code: RestraintDocumentTypeCode.CategorySecurityGuard_UseForceEmployerLetterASTEquivalent,
 	},
 	{
-		desc: 'Completion of the Advanced Security Training course through the JIBC after December 15, 2025 (certificate no longer required)',	
+		desc: 'Completion of the Advanced Security Training course through the JIBC (certificate no longer required). The Security Licensing Unit will verify completion of course with the JIBC.',
 		code: RestraintDocumentTypeCode.CategorySecurityGuard_ASTNoCertificate,
 	}
 ];
