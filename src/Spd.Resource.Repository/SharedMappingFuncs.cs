@@ -1,8 +1,11 @@
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
 using Microsoft.OData.Edm;
 using Spd.Resource.Repository.PersonLicApplication;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse;
+using Spd.Utilities.Dataverse.EarlyBound;
 using System.Text.RegularExpressions;
+using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
+using ODataApplication = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.spd_application;
+using ODataContact = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.contact;
 
 namespace Spd.Resource.Repository;
 internal static class SharedMappingFuncs
@@ -11,6 +14,12 @@ internal static class SharedMappingFuncs
     {
         if (value == null) return null;
         return value.Value ? (int)YesNoOptionSet.Yes : (int)YesNoOptionSet.No;
+    }
+
+    internal static bool? GetYesNoBool(Spd_YesNo? value)
+    {
+        if (value == null) return null;
+        return value == Spd_YesNo.Yes;
     }
 
     internal static bool? GetBool(int? value)
@@ -23,13 +32,32 @@ internal static class SharedMappingFuncs
     internal static int? GetGender(GenderEnum? code)
     {
         if (code == null) return null;
-        return (int)Enum.Parse<GenderOptionSet>(code.ToString());
+        return (int)GetSpdSex(code.Value)!.Value;
     }
 
     internal static GenderEnum? GetGenderEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<GenderEnum>(Enum.GetName(typeof(GenderOptionSet), optionset));
+        return optionset.Value switch
+        {
+            (int)Spd_Sex.Male => GenderEnum.M,
+            (int)Spd_Sex.Female => GenderEnum.F,
+            100000002 => GenderEnum.U,
+            (int)Spd_Sex.Unspecified => GenderEnum.U,
+            _ => throw new ArgumentOutOfRangeException(nameof(optionset), optionset, "Unsupported gender option set value.")
+        };
+    }
+
+    internal static Spd_Sex? GetSpdSex(GenderEnum? gender)
+    {
+        return gender switch
+        {
+            null => null,
+            GenderEnum.M => Spd_Sex.Male,
+            GenderEnum.F => Spd_Sex.Female,
+            GenderEnum.U => Spd_Sex.Unspecified,
+            _ => throw new ArgumentOutOfRangeException(nameof(gender), gender, "Unsupported gender code.")
+        };
     }
     internal static DateOnly? GetDateOnly(Date? date)
     {
@@ -64,25 +92,92 @@ internal static class SharedMappingFuncs
     internal static LicenceTermEnum? GetLicenceTermEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<LicenceTermEnum>(Enum.GetName(typeof(LicenceTermOptionSet), optionset));
+        if (!Enum.IsDefined(typeof(Spd_LicenceTerm), optionset.Value))
+            throw new ArgumentException("invalid licence term option set", nameof(optionset));
+        return GetLicenceTermEnum((Spd_LicenceTerm)optionset.Value);
+    }
+
+    internal static LicenceTermEnum? GetLicenceTermEnum(Spd_LicenceTerm? licenceTerm)
+    {
+        return licenceTerm switch
+        {
+            null => null,
+            Spd_LicenceTerm._90Days => LicenceTermEnum.NinetyDays,
+            Spd_LicenceTerm._1Year => LicenceTermEnum.OneYear,
+            Spd_LicenceTerm._2Years => LicenceTermEnum.TwoYears,
+            Spd_LicenceTerm._3Years => LicenceTermEnum.ThreeYears,
+            Spd_LicenceTerm._5Years => LicenceTermEnum.FiveYears,
+            _ => throw new ArgumentException("invalid Dataverse licence term", nameof(licenceTerm))
+        };
+    }
+
+    internal static Spd_LicenceTerm? GetSpdLicenceTerm(LicenceTermEnum? licenceTerm)
+    {
+        return licenceTerm switch
+        {
+            null => null,
+            LicenceTermEnum.NinetyDays => Spd_LicenceTerm._90Days,
+            LicenceTermEnum.OneYear => Spd_LicenceTerm._1Year,
+            LicenceTermEnum.TwoYears => Spd_LicenceTerm._2Years,
+            LicenceTermEnum.ThreeYears => Spd_LicenceTerm._3Years,
+            LicenceTermEnum.FiveYears => Spd_LicenceTerm._5Years,
+            _ => throw new ArgumentException("invalid licence term", nameof(licenceTerm))
+        };
+    }
+
+    internal static int? GetLicenceTermOptionSet(LicenceTermEnum? licenceTerm)
+    {
+        Spd_LicenceTerm? mappedTerm = GetSpdLicenceTerm(licenceTerm);
+        return mappedTerm.HasValue ? (int)mappedTerm.Value : null;
     }
 
     internal static ServiceTypeEnum? GetServiceType(Guid? serviceTypeGuid)
     {
         if (serviceTypeGuid == null) return null;
-        return Enum.Parse<ServiceTypeEnum>(DynamicsContextLookupHelpers.GetServiceTypeName(serviceTypeGuid));
+        return Enum.Parse<ServiceTypeEnum>(global::Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.GetServiceTypeName(serviceTypeGuid));
     }
 
     internal static BizTypeEnum? GetBizTypeEnum(int? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<BizTypeEnum>(Enum.GetName(typeof(BizTypeOptionSet), optionset));
+        if (!Enum.IsDefined(typeof(Spd_BusinessType), optionset.Value))
+            throw new ArgumentException("invalid business type option set", nameof(optionset));
+        return GetBizTypeEnum((Spd_BusinessType)optionset.Value);
+    }
+
+    internal static BizTypeEnum? GetBizTypeEnum(Spd_BusinessType? businessType)
+    {
+        return businessType switch
+        {
+            null => null,
+            Spd_BusinessType.NonRegisteredSoleProprietor => BizTypeEnum.NonRegisteredSoleProprietor,
+            Spd_BusinessType.NonRegisteredPartnership => BizTypeEnum.NonRegisteredPartnership,
+            Spd_BusinessType.RegisteredSoleProprietor => BizTypeEnum.RegisteredSoleProprietor,
+            Spd_BusinessType.RegisteredPartnership => BizTypeEnum.RegisteredPartnership,
+            Spd_BusinessType.Corporation => BizTypeEnum.Corporation,
+            Spd_BusinessType.None => BizTypeEnum.None,
+            _ => throw new ArgumentException("invalid Dataverse business type", nameof(businessType))
+        };
+    }
+
+    internal static Spd_BusinessType? GetSpdBusinessType(BizTypeEnum? bizType)
+    {
+        return bizType switch
+        {
+            null => null,
+            BizTypeEnum.NonRegisteredSoleProprietor => Spd_BusinessType.NonRegisteredSoleProprietor,
+            BizTypeEnum.NonRegisteredPartnership => Spd_BusinessType.NonRegisteredPartnership,
+            BizTypeEnum.RegisteredSoleProprietor => Spd_BusinessType.RegisteredSoleProprietor,
+            BizTypeEnum.RegisteredPartnership => Spd_BusinessType.RegisteredPartnership,
+            BizTypeEnum.Corporation => Spd_BusinessType.Corporation,
+            BizTypeEnum.None => Spd_BusinessType.None,
+            _ => throw new ArgumentException("invalid business type", nameof(bizType))
+        };
     }
 
     internal static int? GetBizType(BizTypeEnum? code)
     {
-        if (code == null) return (int)BizTypeOptionSet.None;
-        return (int)Enum.Parse<BizTypeOptionSet>(code.ToString());
+        return (int)(GetSpdBusinessType(code) ?? Spd_BusinessType.None);
     }
 
     internal static ApplicationTypeEnum? GetLicenceApplicationTypeEnum(int? applicationTypeOptionSet)
@@ -96,6 +191,32 @@ internal static class SharedMappingFuncs
             (int)LicenceApplicationTypeOptionSet.New => ApplicationTypeEnum.New,
             (int)LicenceApplicationTypeOptionSet.Renewal => ApplicationTypeEnum.Renewal,
             _ => throw new ArgumentException("invalid int application type option set")
+        };
+    }
+
+    internal static ApplicationTypeEnum? GetLicenceApplicationTypeEnum(Spd_LicenceApplicationType? applicationType)
+    {
+        return applicationType switch
+        {
+            null => null,
+            Spd_LicenceApplicationType.NewExpired => ApplicationTypeEnum.New,
+            Spd_LicenceApplicationType.Renewal => ApplicationTypeEnum.Renewal,
+            Spd_LicenceApplicationType.Replacement => ApplicationTypeEnum.Replacement,
+            Spd_LicenceApplicationType.Update => ApplicationTypeEnum.Update,
+            _ => throw new ArgumentException("invalid Dataverse licence application type", nameof(applicationType))
+        };
+    }
+
+    internal static Spd_LicenceApplicationType? GetLicenceApplicationType(ApplicationTypeEnum? applicationType)
+    {
+        return applicationType switch
+        {
+            null => null,
+            ApplicationTypeEnum.New => Spd_LicenceApplicationType.NewExpired,
+            ApplicationTypeEnum.Renewal => Spd_LicenceApplicationType.Renewal,
+            ApplicationTypeEnum.Replacement => Spd_LicenceApplicationType.Replacement,
+            ApplicationTypeEnum.Update => Spd_LicenceApplicationType.Update,
+            _ => throw new ArgumentException("invalid application type code", nameof(applicationType))
         };
     }
 
@@ -137,6 +258,24 @@ internal static class SharedMappingFuncs
         return Enum.Parse<PoliceOfficerRoleEnum>(Enum.GetName(typeof(PoliceOfficerRoleOptionSet), optionset));
     }
 
+    internal static Spd_PoliceBackgroundRole? GetSpdPoliceRole(PoliceOfficerRoleEnum? policeRole)
+    {
+        return policeRole switch
+        {
+            null => null,
+            PoliceOfficerRoleEnum.AuxiliaryorReserveConstable => Spd_PoliceBackgroundRole.AuxiliaryOrReserveConstable,
+            PoliceOfficerRoleEnum.SheriffDeputySheriff => Spd_PoliceBackgroundRole.SheriffDeputySheriff,
+            PoliceOfficerRoleEnum.CorrectionsOfficer => Spd_PoliceBackgroundRole.CorrectionsOfficer,
+            PoliceOfficerRoleEnum.CourtAppointedBailiff => Spd_PoliceBackgroundRole.CourtAppointedBailiff,
+            PoliceOfficerRoleEnum.SpecialProvincialOrMunicipalConstable => Spd_PoliceBackgroundRole.SpecialProvincialOrMunicipalConstable,
+            PoliceOfficerRoleEnum.PoliceOfficer => Spd_PoliceBackgroundRole.PoliceOfficer,
+            PoliceOfficerRoleEnum.PoliceOfficerRetired => Spd_PoliceBackgroundRole.PoliceOfficerRetired,
+            PoliceOfficerRoleEnum.Other => Spd_PoliceBackgroundRole.Other,
+            PoliceOfficerRoleEnum.None => Spd_PoliceBackgroundRole.None,
+            _ => throw new ArgumentOutOfRangeException(nameof(policeRole), policeRole, "Unsupported police officer role.")
+        };
+    }
+
     internal static string? GetPermitPurposeOptionSets(IEnumerable<PermitPurposeEnum>? permitPurposes)
     {
         if (permitPurposes == null) return null;
@@ -149,13 +288,6 @@ internal static class SharedMappingFuncs
         if (optionsetStr == null) return null;
         string[] strs = optionsetStr.Split(',');
         return strs.Select(s => Enum.Parse<PermitPurposeEnum>(Enum.GetName(typeof(PermitPurposeOptionSet), Int32.Parse(s)))).ToList();
-    }
-
-    internal static int? GetBizTypeOptionSet(BizTypeEnum? bizType)
-    {
-        if (bizType == null)
-            return null;
-        return (int)Enum.Parse<BizTypeOptionSet>(bizType.ToString());
     }
 
     internal static O? GetOptionset<E, O>(E? code)
@@ -174,12 +306,14 @@ internal static class SharedMappingFuncs
         return Enum.Parse<E>(Enum.GetName(typeof(O), optionset));
     }
 
-    internal static WorkerCategoryTypeEnum[] GetWorkerCategoryTypeEnums(ICollection<spd_licencecategory> categories)
+    internal static WorkerCategoryTypeEnum[] GetWorkerCategoryTypeEnums(IEnumerable<Spd_LicenceCategory> categories)
     {
         List<WorkerCategoryTypeEnum> codes = new() { };
-        foreach (spd_licencecategory cat in categories)
+        if (categories == null)
+            return new WorkerCategoryTypeEnum[0];
+        foreach (Spd_LicenceCategory cat in categories)
         {
-            codes.Add(Enum.Parse<WorkerCategoryTypeEnum>(DynamicsContextLookupHelpers.LookupLicenceCategoryKey(cat.spd_licencecategoryid)));
+            codes.Add(Enum.Parse<WorkerCategoryTypeEnum>(global::Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.LookupLicenceCategoryKey(cat.Spd_LicenceCategoryId)));
         }
         return codes.ToArray();
     }
@@ -217,12 +351,12 @@ internal static class SharedMappingFuncs
         }
     }
 
-    internal static ContactRoleCode? GetContactRoleCode(IEnumerable<spd_role> spdRoles)
+    internal static ContactRoleCode? GetContactRoleCode(IEnumerable<Spd_Role> spdRoles)
     {
-        spd_role role = spdRoles.FirstOrDefault();
+        Spd_Role? role = spdRoles?.FirstOrDefault();
         if (role == null) return null;
         return Enum.Parse<ContactRoleCode>(
-           DynamicsContextLookupHelpers.RoleGuidDictionary.FirstOrDefault(x => x.Value == role.spd_roleid).Key);
+           global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.RoleGuidDictionary.FirstOrDefault(x => x.Value == role.Spd_RoleId).Key);
     }
     internal static bool GetIdentityConfirmed(ApplicationOriginTypeEnum? origin, ApplicationTypeEnum type)
     {
@@ -381,102 +515,128 @@ internal static class SharedMappingFuncs
         return Enum.Parse<EyeColourEnum>(Enum.GetName(typeof(EyeColorOptionSet), optionset));
     }
 
-    internal static DateTimeOffset? GetDeclarationDate(bool? agree)
+    internal static DateTime? GetDeclarationDate(bool? agree)
     {
         return agree != null && agree == true ? DateTime.Now : null;
     }
 
-    internal static MailingAddr? GetMailingAddressData(spd_dogtrainingschool s)
+    internal static MailingAddr? GetMailingAddressData(Spd_DogTrainingSchool s)
     {
         MailingAddr mailingAddress = new();
-        mailingAddress.AddressLine1 = s.spd_street1;
-        mailingAddress.AddressLine2 = s.spd_street2;
-        mailingAddress.City = s.spd_city;
-        mailingAddress.Province = s.spd_provincestate;
-        mailingAddress.Country = s.spd_country;
-        mailingAddress.PostalCode = s.spd_postalzipcode;
+        mailingAddress.AddressLine1 = s.Spd_Street1;
+        mailingAddress.AddressLine2 = s.Spd_Street2;
+        mailingAddress.City = s.Spd_City;
+        mailingAddress.Province = s.Spd_ProvinceState;
+        mailingAddress.Country = s.Spd_Country;
+        mailingAddress.PostalCode = s.Spd_PostalZipCode;
         return mailingAddress;
     }
 
-    internal static MailingAddr? GetMailingAddressData(spd_application c)
+    internal static MailingAddr? GetMailingAddressData(Spd_Application c)
     {
         MailingAddr mailingAddress = new();
-        mailingAddress.AddressLine1 = c.spd_addressline1;
-        mailingAddress.AddressLine2 = c.spd_addressline2;
-        mailingAddress.City = c.spd_city;
-        mailingAddress.Province = c.spd_province;
-        mailingAddress.Country = c.spd_country;
-        mailingAddress.PostalCode = c.spd_postalcode;
+        mailingAddress.AddressLine1 = c.Spd_AddressLine1;
+        mailingAddress.AddressLine2 = c.Spd_AddressLine2;
+        mailingAddress.City = c.Spd_City;
+        mailingAddress.Province = c.Spd_Province;
+        mailingAddress.Country = c.Spd_Country;
+        mailingAddress.PostalCode = c.Spd_PostalCode;
         return mailingAddress;
     }
 
-    internal static MailingAddr? GetMailingAddressData(contact c)
+    internal static MailingAddr? GetMailingAddressData(ContactEntity c)
     {
         MailingAddr mailingAddress = new();
-        mailingAddress.AddressLine1 = c.address1_line1;
-        mailingAddress.AddressLine2 = c.address1_line2;
-        mailingAddress.City = c.address1_city;
-        mailingAddress.Province = c.address1_stateorprovince;
-        mailingAddress.Country = c.address1_country;
-        mailingAddress.PostalCode = c.address1_postalcode;
+        mailingAddress.AddressLine1 = c.Address1_Line1;
+        mailingAddress.AddressLine2 = c.Address1_Line2;
+        mailingAddress.City = c.Address1_City;
+        mailingAddress.Province = c.Address1_StateOrProvince;
+        mailingAddress.Country = c.Address1_Country;
+        mailingAddress.PostalCode = c.Address1_PostalCode;
         return mailingAddress;
     }
 
-    internal static Addr? GetEmployerAddressData(spd_application app)
+    internal static MailingAddr? GetMailingAddressData(ODataApplication c)
+    {
+        return new MailingAddr
+        {
+            AddressLine1 = c.spd_addressline1,
+            AddressLine2 = c.spd_addressline2,
+            City = c.spd_city,
+            Province = c.spd_province,
+            Country = c.spd_country,
+            PostalCode = c.spd_postalcode
+        };
+    }
+
+    internal static MailingAddr? GetMailingAddressData(ODataContact c)
+    {
+        return new MailingAddr
+        {
+            AddressLine1 = c.address1_line1,
+            AddressLine2 = c.address1_line2,
+            City = c.address1_city,
+            Province = c.address1_stateorprovince,
+            Country = c.address1_country,
+            PostalCode = c.address1_postalcode
+        };
+    }
+
+    internal static Addr? GetEmployerAddressData(Spd_Application app)
     {
         Addr addr = new();
-        addr.AddressLine1 = app.spd_employeraddress1;
-        addr.AddressLine2 = app.spd_employeraddress2;
-        addr.City = app.spd_employercity;
-        addr.Province = app.spd_employerprovince;
-        addr.Country = app.spd_employercountry;
-        addr.PostalCode = app.spd_employerpostalcode;
+        addr.AddressLine1 = app.Spd_EmployerAddress1;
+        addr.AddressLine2 = app.Spd_EmployerAddress2;
+        addr.City = app.Spd_EmployerCity;
+        addr.Province = app.Spd_EmployerProvince;
+        addr.Country = app.Spd_EmployerCountry;
+        addr.PostalCode = app.Spd_EmployerPostalCode;
         return addr;
     }
-    internal static ResidentialAddr? GetResidentialAddressData(contact c)
+    internal static ResidentialAddr? GetResidentialAddressData(ContactEntity c)
     {
         ResidentialAddr mailingAddress = new();
-        mailingAddress.AddressLine1 = c.address2_line1;
-        mailingAddress.AddressLine2 = c.address2_line2;
-        mailingAddress.City = c.address2_city;
-        mailingAddress.Province = c.address2_stateorprovince;
-        mailingAddress.Country = c.address2_country;
-        mailingAddress.PostalCode = c.address2_postalcode;
+        mailingAddress.AddressLine1 = c.Address2_Line1;
+        mailingAddress.AddressLine2 = c.Address2_Line2;
+        mailingAddress.City = c.Address2_City;
+        mailingAddress.Province = c.Address2_StateOrProvince;
+        mailingAddress.Country = c.Address2_Country;
+        mailingAddress.PostalCode = c.Address2_PostalCode;
         return mailingAddress;
     }
 
-    internal static ResidentialAddr? GetResidentialAddressData(spd_application app)
+    internal static ResidentialAddr? GetResidentialAddressData(Spd_Application app)
     {
         ResidentialAddr addr = new();
-        addr.AddressLine1 = app.spd_residentialaddress1;
-        addr.AddressLine2 = app.spd_residentialaddress2;
-        addr.City = app.spd_residentialcity;
-        addr.Province = app.spd_residentialprovince;
-        addr.Country = app.spd_residentialcountry;
-        addr.PostalCode = app.spd_residentialpostalcode;
+        addr.AddressLine1 = app.Spd_ResidentialAddress1;
+        addr.AddressLine2 = app.Spd_ResidentialAddress2;
+        addr.City = app.Spd_ResidentialCity;
+        addr.Province = app.Spd_ResidentialProvince;
+        addr.Country = app.Spd_ResidentialCountry;
+        addr.PostalCode = app.Spd_ResidentialPostalCode;
         return addr;
     }
 
-    internal static bool? IsMailingResidentialSame(contact c)
+    internal static bool? IsMailingResidentialSame(ContactEntity c)
     {
-        if (c.address1_line1 == null
-            && c.address1_line2 == null
-            && c.address1_city == null
-            && c.address1_stateorprovince == null
-            && c.address1_country == null
-            && c.address1_postalcode == null
-            && c.address2_line1 == null
-            && c.address2_line2 == null
-            && c.address2_city == null
-            && c.address2_stateorprovince == null
-            && c.address2_country == null
-            && c.address2_postalcode == null)
+        if (c.Address1_Line1 == null
+            && c.Address1_Line2 == null
+            && c.Address1_City == null
+            && c.Address1_StateOrProvince == null
+            && c.Address1_Country == null
+            && c.Address1_PostalCode == null
+            && c.Address2_Line1 == null
+            && c.Address2_Line2 == null
+            && c.Address2_City == null
+            && c.Address2_StateOrProvince == null
+            && c.Address2_Country == null
+            && c.Address2_PostalCode == null)
             return null;
-        return c.address1_line1 == c.address2_line1 &&
-            c.address1_line2 == c.address2_line2 &&
-            c.address1_city == c.address2_city &&
-            c.address1_stateorprovince == c.address2_stateorprovince &&
-            c.address1_country == c.address2_country &&
-            c.address1_postalcode == c.address2_postalcode;
+        return c.Address1_Line1 == c.Address2_Line1 &&
+            c.Address1_Line2 == c.Address2_Line2 &&
+            c.Address1_City == c.Address2_City &&
+            c.Address1_StateOrProvince == c.Address2_StateOrProvince &&
+            c.Address1_Country == c.Address2_Country &&
+            c.Address1_PostalCode == c.Address2_PostalCode;
     }
 }

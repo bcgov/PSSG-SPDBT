@@ -24,6 +24,7 @@ public class UserProfileManagerTests : ScenarioContextBase
         await mediator.Send(new ApplicantApplicationCreateCommand(request, bcscApplicantSub));
 
         ApplicantProfileResponse response = await mediator.Send(new GetApplicantProfileQuery(bcscApplicantSub), CancellationToken.None);
+        response.ApplicantId.ShouldNotBe(Guid.Empty);
         response.FirstName.ShouldBe(request.GivenName, StringCompareShould.IgnoreCase);
         response.LastName.ShouldBe(request.Surname, StringCompareShould.IgnoreCase);
     }

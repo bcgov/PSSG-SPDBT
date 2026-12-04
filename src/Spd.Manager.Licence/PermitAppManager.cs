@@ -9,10 +9,10 @@ using Spd.Resource.Repository.Licence;
 using Spd.Resource.Repository.LicenceFee;
 using Spd.Resource.Repository.PersonLicApplication;
 using Spd.Resource.Repository.Tasks;
-using Spd.Utilities.Dynamics;
 using Spd.Utilities.FileStorage;
 using Spd.Utilities.Shared.Exceptions;
 using Spd.Utilities.Shared.Tools;
+using Spd.Utilities.Dataverse.EarlyBound;
 using System.Net;
 
 namespace Spd.Manager.Licence;
@@ -266,14 +266,14 @@ internal class PermitAppManager :
         return new PermitAppCommandResponse() { LicenceAppId = createLicResponse?.LicenceAppId, Cost = 0 };
     }
 
-    private async Task UpdateApplicantProfile(PermitLicenceAppBase r, Guid contactId, CancellationToken ct)
+    private async System.Threading.Tasks.Task UpdateApplicantProfile(PermitLicenceAppBase r, Guid contactId, CancellationToken ct)
     {
         UpdateContactCmd updateCmd = _mapper.Map<UpdateContactCmd>(r);
         updateCmd.Id = contactId;
         await _contactRepository.ManageAsync(updateCmd, ct);
     }
 
-    private async Task CleanUpOldFiles(PermitAppSubmitRequest request, LicenceResp? originalLic, CancellationToken cancellationToken)
+    private async System.Threading.Tasks.Task CleanUpOldFiles(PermitAppSubmitRequest request, LicenceResp? originalLic, CancellationToken cancellationToken)
     {
         DocumentListResp docResp = await _documentRepository.QueryAsync(
                     new DocumentQry()
@@ -377,7 +377,7 @@ internal class PermitAppManager :
                 Subject = $"Rational update for {originalLic.LicenceNumber}",
                 TaskPriorityEnum = TaskPriorityEnum.Normal,
                 RegardingContactId = originalLic.LicenceHolderId,
-                AssignedTeamId = Guid.Parse(DynamicsConstants.Licensing_Risk_Assessment_Coordinator_Team_Guid),
+                AssignedTeamId = Guid.Parse(DataverseConstants.Licensing_Risk_Assessment_Coordinator_Team_Guid),
                 LicenceId = originalLic.LicenceId
             }, ct)).TaskId;
         }
@@ -394,7 +394,7 @@ internal class PermitAppManager :
                 Subject = $"Criminal Charges or New Conviction Update on {originalLic.LicenceNumber}",
                 TaskPriorityEnum = TaskPriorityEnum.High,
                 RegardingContactId = originalLic.LicenceHolderId,
-                AssignedTeamId = Guid.Parse(DynamicsConstants.Licensing_Risk_Assessment_Coordinator_Team_Guid),
+                AssignedTeamId = Guid.Parse(DataverseConstants.Licensing_Risk_Assessment_Coordinator_Team_Guid),
                 LicenceId = originalLic.LicenceId
             }, ct)).TaskId;
         }
@@ -407,7 +407,7 @@ internal class PermitAppManager :
         return changes;
     }
 
-    private async Task ValidateFilesForRenewUpdateAppAsync(PermitAppSubmitRequest request,
+    private async System.Threading.Tasks.Task ValidateFilesForRenewUpdateAppAsync(PermitAppSubmitRequest request,
         IList<LicAppFileInfo> newFileInfos,
         IList<LicAppFileInfo> existingFileInfos,
         CancellationToken ct)

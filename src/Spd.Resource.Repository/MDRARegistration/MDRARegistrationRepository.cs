@@ -1,5 +1,6 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
+using Spd.Utilities.Dataverse;
+using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Dynamics;
 using Spd.Utilities.Shared.Exceptions;
 using System.Net;
@@ -7,71 +8,71 @@ using System.Net;
 namespace Spd.Resource.Repository.MDRARegistration;
 internal class MDRARegistrationRepository : IMDRARegistrationRepository
 {
-    protected readonly DynamicsContext _context;
+    protected readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _context;
     private readonly IMapper _mapper;
 
-    public MDRARegistrationRepository(IDynamicsContextFactory ctx, IMapper mapper)
+    public MDRARegistrationRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx, IMapper mapper)
     {
-        this._context = ctx.CreateChangeOverwrite();
+        this._context = ctx;
         this._mapper = mapper;
     }
 
     public async Task<MDRARegistrationCmdResp> CreateMDRARegistrationAsync(CreateMDRARegistrationCmd cmd, CancellationToken ct)
     {
-        spd_orgregistration registration = _mapper.Map<spd_orgregistration>(cmd);
-        _context.AddTospd_orgregistrations(registration);
+        Spd_OrgRegistration registration = _mapper.Map<Spd_OrgRegistration>(cmd);
+        _context.AddObject(registration);
         LinkType(registration);
-        LinkTeam(DynamicsConstants.Licensing_Client_Service_Team_Guid, registration);
+        LinkTeam(Spd.Utilities.Dataverse.EarlyBound.DataverseConstants.Licensing_Client_Service_Team_Guid, registration);
         if (cmd.ExpiredLicenceId != null)
         {
             LinkExpiredLicence(cmd.ExpiredLicenceId.Value, registration);
         }
 
-        List<spd_address> addrs = _mapper.Map<List<spd_address>>(cmd);
-        foreach (spd_address addr in addrs)
+        List<Spd_Address> addrs = _mapper.Map<List<Spd_Address>>(cmd);
+        foreach (Spd_Address addr in addrs)
         {
-            _context.AddTospd_addresses(addr);
-            _context.SetLink(addr, nameof(addr.spd_OrgRegistrationId), registration);
+            _context.AddObject(addr);
+            addr.Spd_OrgRegistrationId = registration.ToEntityReference();
         }
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
 
-        return new MDRARegistrationCmdResp(registration.spd_orgregistrationid.Value);
+        return new MDRARegistrationCmdResp(registration.Spd_OrgRegistrationId!.Value);
     }
 
     public async Task<MDRARegistrationResp?> GetMDRARegistrationAsync(Guid registrationId, CancellationToken ct)
     {
-        spd_orgregistration? registration = await _context.GetOrgRegistrationById(registrationId, ct);
+        Spd_OrgRegistration? registration = _context.Spd_OrgRegistrationSet
+            .SingleOrDefault(a => a.Spd_OrgRegistrationId == registrationId);
         if (registration == null)
             return null;
         var resp = _mapper.Map<MDRARegistrationResp>(registration);
-        var addrs = _context.spd_addresses.Where(a => a._spd_orgregistrationid_value == registrationId && a.statecode == DynamicsConstants.StateCode_Active)
+        var addrs = _context.Spd_AddressSet.Where(a => a.Spd_OrgRegistrationId != null && a.Spd_OrgRegistrationId.Id == registrationId && a.StateCode == Spd_Address_StateCode.Active)
             .ToList();
         _mapper.Map(addrs, resp);
         return resp;
     }
 
-    private void LinkTeam(string teamGuidStr, spd_orgregistration registration)
+    private void LinkTeam(string teamGuidStr, Spd_OrgRegistration registration)
     {
         Guid teamGuid = Guid.Parse(teamGuidStr);
-        team? serviceTeam = _context.teams.Where(t => t.teamid == teamGuid).FirstOrDefault();
-        _context.SetLink(registration, nameof(spd_orgregistration.ownerid), serviceTeam);
+        Team? serviceTeam = _context.TeamSet.FirstOrDefault(t => t.TeamId == teamGuid);
+        registration.OwnerId = serviceTeam?.ToEntityReference();
     }
 
-    private void LinkType(spd_orgregistration registration)
+    private void LinkType(Spd_OrgRegistration registration)
     {
-        spd_organizationtype? type = _context.LookupOrganizationType("MetalDealerRecycler");
-        _context.SetLink(registration, nameof(spd_orgregistration.spd_OrganizationTypeId), type);
+        Spd_OrganizationType? type = _context.Spd_OrganizationTypeSet.FirstOrDefault(t => t.Spd_Name == "MetalDealerRecycler");
+        registration.Spd_OrganizationTypeId = type?.ToEntityReference();
     }
 
-    private void LinkExpiredLicence(Guid expiredLicenceId, spd_orgregistration registration)
+    private void LinkExpiredLicence(Guid expiredLicenceId, Spd_OrgRegistration registration)
     {
-        Guid? serviceTypeId = DynamicsContextLookupHelpers.GetServiceTypeGuid("MDRA");
-        spd_licence? licence = _context.spd_licences
-            .Where(l => l.spd_licenceid == expiredLicenceId)
-            .Where(l => l._spd_licencetype_value == serviceTypeId)
-            .FirstOrDefault();
+        Guid? serviceTypeId = DataverseContextLookupHelpers.GetServiceTypeGuid("MDRA");
+        Spd_Licence? licence = _context.Spd_LicenceSet
+            .FirstOrDefault(l => l.Spd_LicenceId == expiredLicenceId
+                && l.Spd_LicenceType != null && l.Spd_LicenceType.Id == serviceTypeId);
         if (licence == null)
             throw new ApiException(HttpStatusCode.BadRequest, "Not Valid licenceId");
-        _context.SetLink(registration, nameof(spd_orgregistration.spd_CurrentLicence), licence);
+        registration.Spd_CurrentLicence = licence.ToEntityReference();
     }
 }

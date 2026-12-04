@@ -1,7 +1,7 @@
-﻿using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
-using Microsoft.OData.Client;
-using Spd.Utilities.Dynamics;
-using System.Net;
+﻿using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Query;
+using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Engine.Validation
 {
@@ -10,7 +10,7 @@ namespace Spd.Engine.Validation
         public async Task<BulkUploadAppDuplicateCheckResponse> BulkUploadAppDuplicateCheckAsync(BulkUploadAppDuplicateCheckRequest bulkCheckRequest, CancellationToken ct)
         {
             List<AppBulkDuplicateCheckResult> results = new List<AppBulkDuplicateCheckResult>();
-            List<DataServiceRequest> queries = new List<DataServiceRequest>();
+            List<QueryExpression> queries = new List<QueryExpression>();
             foreach (var check in bulkCheckRequest.BulkDuplicateChecks)
             {
                 //check duplicates in tsv
@@ -42,28 +42,48 @@ namespace Spd.Engine.Validation
                 int len = queries.Count - begin;
                 if (len > oneBatchMaxQuery)
                     len = oneBatchMaxQuery;
-                List<DataServiceRequest> exeQueries = queries.GetRange(begin, len);
+                List<QueryExpression> exeQueries = queries.GetRange(begin, len);
 
-                DataServiceResponse checkAppResponse = await _context.ExecuteBatchAsync(exeQueries.ToArray());
-                int lineNumber = begin + 1;
-                if (checkAppResponse.BatchStatusCode == (int)HttpStatusCode.OK)
+                ct.ThrowIfCancellationRequested();
+                ExecuteMultipleRequest batchRequest = new()
                 {
-                    foreach (OperationResponse r in checkAppResponse)
+                    Settings = new ExecuteMultipleSettings
                     {
-                        QueryOperationResponse<spd_application>? apps = r as QueryOperationResponse<spd_application>;
-                        var list = apps.ToList();
-                        if (list != null && list.Any() && MeetDuplicateStatusCriteria(list))
+                        ContinueOnError = false,
+                        ReturnResponses = true
+                    },
+                    Requests = new OrganizationRequestCollection()
+                };
+                foreach (QueryExpression query in exeQueries)
+                {
+                    batchRequest.Requests.Add(new RetrieveMultipleRequest { Query = query });
+                }
+
+                ExecuteMultipleResponse checkAppResponse = (ExecuteMultipleResponse)_context.Execute(batchRequest);
+                if (checkAppResponse.Responses.Count != exeQueries.Count)
+                    throw new InvalidOperationException("Dataverse did not return a response for every bulk duplicate check.");
+
+                foreach (ExecuteMultipleResponseItem responseItem in checkAppResponse.Responses)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (responseItem.Fault != null)
+                        throw new InvalidOperationException($"Dataverse bulk duplicate check failed: {responseItem.Fault.Message}");
+                    if (responseItem.Response is not RetrieveMultipleResponse retrieveResponse)
+                        throw new InvalidOperationException("Dataverse returned an unexpected response for a bulk duplicate check.");
+
+                    List<Spd_Application> applications = retrieveResponse.EntityCollection.Entities
+                        .Select(entity => (Spd_Application)entity)
+                        .ToList();
+                    if (applications.Any() && MeetDuplicateStatusCriteria(applications))
+                    {
+                        int lineNumber = begin + responseItem.RequestIndex + 1;
+                        var result = results.FirstOrDefault(r => r.LineNumber == lineNumber);
+                        if (result != null)
                         {
-                            //if duplicate
-                            var temp = results.FirstOrDefault(r => r.LineNumber == lineNumber);
-                            if (temp != null)
-                            {
-                                temp.HasPotentialDuplicate = true;
-                                temp.HasPotentialDuplicateInDb = true;
-                                temp.Msg = $"{temp.Msg}there is potential duplicates in existing application.";
-                            }
+                            result.HasPotentialDuplicate = true;
+                            result.HasPotentialDuplicateInDb = true;
+                            result.Msg = $"{result.Msg}there is potential duplicates in existing application.";
                         }
-                        lineNumber++;
                     }
                 }
                 begin += len;
@@ -72,26 +92,35 @@ namespace Spd.Engine.Validation
             return new BulkUploadAppDuplicateCheckResponse(results.Where(r => r.HasPotentialDuplicate).ToList());
         }
 
-        private DataServiceQuery<spd_application> GetAppDuplicateCheckQuery(AppDuplicateCheck check)
+        private QueryExpression GetAppDuplicateCheckQuery(AppDuplicateCheck check)
         {
-            return (DataServiceQuery<spd_application>)_context.spd_applications.Where(a =>
-                    a.spd_OrganizationId.accountid == check.OrgId &&
-                    a.spd_firstname == check.FirstName &&
-                    a.spd_lastname == check.LastName &&
-                    a.spd_dateofbirth == new Microsoft.OData.Edm.Date(check.DateOfBirth.Year, check.DateOfBirth.Month, check.DateOfBirth.Day));
+            return new QueryExpression(Spd_Application.EntityLogicalName)
+            {
+                ColumnSet = new ColumnSet(true),
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(Spd_Application.Fields.Spd_OrganizationId, ConditionOperator.Equal, check.OrgId),
+                        new ConditionExpression(Spd_Application.Fields.Spd_FirstName, ConditionOperator.Equal, check.FirstName),
+                        new ConditionExpression(Spd_Application.Fields.Spd_LastName, ConditionOperator.Equal, check.LastName),
+                        new ConditionExpression(Spd_Application.Fields.Spd_DateOfBirth, ConditionOperator.On, check.DateOfBirth)
+                    }
+                }
+            };
         }
 
-        private bool MeetDuplicateStatusCriteria(List<spd_application> apps)
+        private bool MeetDuplicateStatusCriteria(List<Spd_Application> apps)
         {
-            if (apps.Any(a => a.statecode == DynamicsConstants.StateCode_Active)) return true;
+            if (apps.Any(a => a.StateCode == Spd_Application_StateCode.Active)) return true;
 
             DateTimeOffset completedAppCutOffTime = DateTimeOffset.UtcNow.AddDays(-28);
-            foreach (spd_application app in apps)
+            foreach (Spd_Application app in apps)
             {
-                _context.LoadPropertyAsync(app, nameof(spd_application.spd_spd_application_incident));
-                var relatedCases = app.spd_spd_application_incident.ToList();
-                if (relatedCases.Any(c => c.statecode == DynamicsConstants.StateCode_Active ||
-                        (c.modifiedon > completedAppCutOffTime && (c.statuscode == (int)CaseStatusOptionSet.Cancelled || c.statuscode == (int)CaseStatusOptionSet.Completed))))
+                _context.LoadProperty(app, nameof(Spd_Application.Spd_Spd_Application_Incident));
+                var relatedCases = app.Spd_Spd_Application_Incident.ToList();
+                if (relatedCases.Any(c => c.StateCode == Incident_StateCode.Active ||
+                        (c.ModifiedOn > completedAppCutOffTime && (c.StatusCode == Incident_StatusCode.Cancelled || c.StatusCode == Incident_StatusCode.Completed))))
                     return true;
             }
             return false;

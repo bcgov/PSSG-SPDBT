@@ -159,6 +159,7 @@ namespace Spd.Presentation.Screening
             }
 
             var userIdInfo = context.User.GetBceidUserIdentityInfo();
+
             //validate if the orgId in httpHeader is belong to this user and add the user role to claims.
             var userProfile = await cache.GetAsync($"{OrgUserCacheKeyPrefix}{userIdInfo.UserGuid}",
                 async ct => await mediator.Send(new GetCurrentUserProfileQuery(mapper.Map<PortalUserIdentity>(userIdInfo)), ct),

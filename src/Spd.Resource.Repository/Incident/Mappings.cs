@@ -1,7 +1,6 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
-using Spd.Utilities.Dynamics;
-using System.Text.RegularExpressions;
+using Microsoft.Xrm.Sdk;
+using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Resource.Repository.Incident
 {
@@ -9,39 +8,39 @@ namespace Spd.Resource.Repository.Incident
     {
         public Mappings()
         {
-            _ = CreateMap<incident, IncidentResp>()
-            .ForMember(d => d.ApplicationId, opt => opt.MapFrom(s => s._spd_applicationid_value))
-            .ForMember(d => d.IncidentId, opt => opt.MapFrom(s => s.incidentid))
-            .ForMember(d => d.OrgId, opt => opt.MapFrom(s => s._spd_organizationid_value))
-            .ForMember(d => d.Conditions, opt => opt.MapFrom(s => s.spd_incident_spd_licencecondition))
-            .ForMember(d => d.Title, opt => opt.MapFrom(s => s.title))
-            .ForMember(d => d.ApproverName, opt => opt.MapFrom(s => GetApproverName(s.spd_DSGApprover.spd_firstname, s.spd_DSGApprover.spd_surname)))
-            .ForMember(d => d.ApproverTitle, opt => opt.MapFrom(s => s.spd_DSGApprover.spd_title != null ? GetApproverTitleType(s.spd_DSGApprover.spd_title) : null));
+            CreateMap<global::Spd.Utilities.Dataverse.EarlyBound.Incident, IncidentResp>()
+                .ConvertUsing((src, destination, context) => new IncidentResp
+                {
+                    ApplicationId = src.Spd_ApplicationId != null ? src.Spd_ApplicationId.Id : Guid.Empty,
+                    IncidentId = src.IncidentId ?? Guid.Empty,
+                    OrgId = src.Spd_OrganizationId != null ? src.Spd_OrganizationId.Id : null,
+                    Title = src.Title ?? string.Empty,
+                    ApproverName = src.Spd_DSGApproverName,
+                    ApproverTitle = TryGetAliasedString(src, "spd_approver.spd_title"),
+                    Conditions = Enumerable.Empty<Condition>()
+                });
 
-            _ = CreateMap<spd_licencecondition, Condition>()
-            .ForMember(d => d.Id, opt => opt.MapFrom(s => s.spd_licenceconditionid))
-            .ForMember(d => d.Name, opt => opt.MapFrom(s => s.spd_conditionname));
+            CreateMap<Spd_LicenceCondition, Condition>()
+                .ConvertUsing(src => new Condition
+                {
+                    Id = src.Spd_LicenceConditionId ?? Guid.Empty,
+                    Name = src.Spd_ConditionName ?? string.Empty
+                });
         }
 
-        private static string GetApproverName(string firstName, string lastName)
+        private static string TryGetAliasedString(Entity entity, string key)
         {
-            string fn = firstName == null ? string.Empty : firstName.Trim();
-            string ln = lastName == null ? string.Empty : lastName.Trim();
-            return $"{fn} {ln}".Trim();
-        }
+            if (!entity.Attributes.TryGetValue(key, out object? raw))
+            {
+                return "";
+            }
 
-        private static string? GetApproverTitleType(int? code)
-        {
-            if (code == null) return null;
-            var approverTitleName = Enum.GetName(typeof(ApproverTitleTypeOptionSet), code);
-            return ConvertToCamelCaseWithSpaces(approverTitleName);
-        }
+            if (raw is not AliasedValue alias)
+            {
+                return "";
+            }
 
-        private static string ConvertToCamelCaseWithSpaces(string input)
-        {
-            if (input == null) return "";
-            var words = Regex.Matches(input, @"[A-Z][a-z]*", RegexOptions.None, TimeSpan.FromSeconds(1));
-            return string.Join(" ", words);
+            return alias.Value as string ?? "";
         }
     }
 }

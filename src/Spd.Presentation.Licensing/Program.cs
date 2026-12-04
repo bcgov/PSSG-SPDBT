@@ -101,6 +101,7 @@ try
     // Initialize slow dependencies
     app.Services.GetRequiredService<AutoMapper.IConfigurationProvider>().CompileMappings();
 
+
     await app.RunAsync();
 
     logger.Information("Stopped");

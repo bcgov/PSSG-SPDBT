@@ -6,6 +6,7 @@ using Spd.Resource.Repository.Identity;
 using Spd.Resource.Repository.Org;
 using Spd.Resource.Repository.PortalUser;
 using Spd.Resource.Repository.User;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Spd.Manager.Screening
 {
@@ -48,8 +49,33 @@ namespace Spd.Manager.Screening
                .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderEnum(s.BcscIdentityInfo.Gender)));
 
             CreateMap<ContactResp, ApplicantProfileResponse>()
-               .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id));
+               .ForMember(d => d.ApplicantId, opt => opt.MapFrom(s => s.Id))
+               .ForMember(d => d.Email, opt => opt.MapFrom(s => s.EmailAddress))
+               .ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender)))
+               .ForMember(d => d.ResidentialAddress, opt => opt.MapFrom(s => GetResidentialAddress(s.ResidentialAddress)));
         }
+        //.ForMember(d => d.Gender, opt => opt.MapFrom(s => GetGenderCode(s.Gender).ToString()))
+        private static GenderCode? GetGenderCode(GenderEnum? gender) =>
+            gender switch
+            {
+                GenderEnum.M => GenderCode.M,
+                GenderEnum.F => GenderCode.F,
+                GenderEnum.U => GenderCode.U,
+                _ => null
+            };
+
+        private static Address? GetResidentialAddress(ResidentialAddr? address) =>
+            address == null
+                ? null
+                : new Address
+                {
+                    AddressLine1 = address.AddressLine1,
+                    AddressLine2 = address.AddressLine2,
+                    City = address.City,
+                    Country = address.Country,
+                    PostalCode = address.PostalCode,
+                    Province = address.Province
+                };
 
         public static GenderEnum? GetGenderEnum(string? bscsGender)
         {

@@ -1,44 +1,47 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse.EarlyBound;
+using EBIncident = global::Spd.Utilities.Dataverse.EarlyBound.Incident;
+using Task = System.Threading.Tasks.Task;
 
 namespace Spd.Resource.Repository.Incident;
 internal class IncidentRepository : IIncidentRepository
 {
-    private readonly DynamicsContext _context;
+    private readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _context;
     private readonly IMapper _mapper;
 
-    public IncidentRepository(IDynamicsContextFactory ctx,
+    public IncidentRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx,
         IMapper mapper)
     {
-        _context = ctx.Create();
+        _context = ctx;
         _mapper = mapper;
     }
 
     public async Task<IncidentListResp> QueryAsync(IncidentQry qry, CancellationToken ct)
     {
-        IQueryable<incident> incidents = _context.incidents
-            .Expand(i => i.spd_DSGApprover)
-            .Expand(i => i.spd_incident_spd_licencecondition);
+        IQueryable<EBIncident> incidents = _context.IncidentSet;
 
         if (!qry.IncludeInactive)
-            incidents = incidents.Where(i => i.statecode != DynamicsConstants.StateCode_Inactive);
+            incidents = incidents.Where(i => i.StateCode == Incident_StateCode.Active);
 
         if (qry.IncidentId != null)
-            incidents = incidents.Where(i => i.incidentid == qry.IncidentId);
+            incidents = incidents.Where(i => i.IncidentId == qry.IncidentId);
 
         if (qry.ApplicationId != null)
-            incidents = incidents.Where(i => i._spd_applicationid_value == qry.ApplicationId);
+            incidents = incidents.Where(i => i.Spd_ApplicationId != null && i.Spd_ApplicationId.Id == qry.ApplicationId);
 
         if (qry.CaseNumber != null)
-            incidents = incidents.Where(i => i.ticketnumber == qry.CaseNumber);
+            incidents = incidents.Where(i => i.TicketNumber == qry.CaseNumber);
 
-        var result = await incidents.GetAllPagesAsync(ct);
-        result = result.OrderByDescending(a => a.createdon);
-        return new IncidentListResp
+        var result = incidents.ToList().OrderByDescending(a => a.CreatedOn).ToList();
+        foreach (EBIncident item in result)
+        {
+            _context.LoadProperty(item, "spd_incident_spd_licencecondition");
+        }
+
+        return await Task.FromResult(new IncidentListResp
         {
             Items = _mapper.Map<IEnumerable<IncidentResp>>(result)
-        };
+        });
     }
 
     public async Task<IncidentResp> ManageAsync(IncidentCmd cmd, CancellationToken ct)
@@ -52,18 +55,17 @@ internal class IncidentRepository : IIncidentRepository
 
     private async Task<IncidentResp> UpdateIncidentAsync(UpdateIncidentCmd cmd, CancellationToken ct)
     {
-        var incident = await _context.incidents
-            .Where(i => i._spd_applicationid_value == cmd.ApplicationId)
-            .OrderByDescending(i => i.createdon)
-            .FirstOrDefaultAsync(ct);
+        var incident = _context.IncidentSet
+            .OrderByDescending(i => i.CreatedOn)
+            .FirstOrDefault(i => i.Spd_ApplicationId != null && i.Spd_ApplicationId.Id == cmd.ApplicationId);
 
         if (incident == null) { return null; }
 
-        incident.statuscode = (int)Enum.Parse<CaseStatusOptionSet>(cmd.CaseStatus.ToString());
-        incident.spd_substatusreasondetail = (int)Enum.Parse<CaseSubStatusOptionSet>(cmd.CaseSubStatus.ToString());
+        incident.StatusCode = Enum.Parse<Incident_StatusCode>(cmd.CaseStatus.ToString());
+        incident.Spd_SubStatusReasonDetail = Enum.Parse<Spd_SubStatusReason>(cmd.CaseSubStatus.ToString());
         _context.UpdateObject(incident);
-        await _context.SaveChangesAsync(ct);
-        return _mapper.Map<IncidentResp>(incident);
+        _context.SaveChanges();
+        return await Task.FromResult(_mapper.Map<IncidentResp>(incident));
     }
 
 }

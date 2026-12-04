@@ -1,31 +1,35 @@
 using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
 using Microsoft.Extensions.Logging;
 using Spd.Resource.Repository.Application;
 using Spd.Resource.Repository.Registration;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse;
+using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.FileStorage;
 using System.Collections.Immutable;
+using DataverseContext = Spd.Utilities.Dataverse.EarlyBound.DataverseContext;
+using ContactEntity = Spd.Utilities.Dataverse.EarlyBound.Contact;
+using TaskEntity = Spd.Utilities.Dataverse.EarlyBound.Task;
+using SystemTask = System.Threading.Tasks.Task;
 
 namespace Spd.Resource.Repository.Document;
 
 internal class DocumentRepository : IDocumentRepository
 {
-    private readonly DynamicsContext _context;
+    private readonly DataverseContext _context;
     private readonly IMapper _mapper;
     private readonly IMainFileStorageService _fileStorageService;
     private readonly ITransientFileStorageService _transientFileStorageService;
     private readonly ITempFileStorageService _tempFileService;
     private readonly ILogger<IDocumentRepository> _logger;
 
-    public DocumentRepository(IDynamicsContextFactory ctx,
+    public DocumentRepository(DataverseContext ctx,
         IMapper mapper,
         IMainFileStorageService fileStorageService,
         ITempFileStorageService tempFileService,
         ITransientFileStorageService transientFileStorageService,
         ILogger<IDocumentRepository> logger)
     {
-        _context = ctx.Create();
+        _context = ctx;
         _mapper = mapper;
         _fileStorageService = fileStorageService;
         _tempFileService = tempFileService;
@@ -35,57 +39,64 @@ internal class DocumentRepository : IDocumentRepository
 
     public async Task<DocumentResp> GetAsync(Guid docUrlId, CancellationToken ct)
     {
-        var document = await _context.bcgov_documenturls
-            .Where(d => d.bcgov_documenturlid == docUrlId)
-            .FirstOrDefaultAsync(ct);
+        var document = _context.Bcgov_DocumentUrlSet
+            .FirstOrDefault(d => d.Bcgov_DocumentUrlId == docUrlId);
         return _mapper.Map<DocumentResp>(document);
     }
 
     public async Task<DocumentListResp> QueryAsync(DocumentQry qry, CancellationToken ct)
     {
-        var documents = _context.bcgov_documenturls.Where(d => d.statecode != DynamicsConstants.StateCode_Inactive);
-        if (qry.ApplicantId != null)
-            documents = documents.Where(d => d._bcgov_customer_value == qry.ApplicantId);
+        var documents = _context.Bcgov_DocumentUrlSet.Where(d => d.StateCode != Bcgov_DocumentUrl_StateCode.Inactive);
+        documents = DocumentCustomFilter(documents, qry);
 
-        if (qry.AccountId != null)
-            documents = documents.Where(d => d._bcgov_customer_value == qry.AccountId);
-
-        if (qry.ApplicationId != null)
-            documents = documents.Where(d => d._spd_applicationid_value == qry.ApplicationId);
-
-        if (qry.CaseId != null)
-            documents = documents.Where(d => d._bcgov_caseid_value == qry.CaseId);
-
-        if (qry.ClearanceId != null)
-            documents = documents.Where(d => d._spd_clearanceid_value == qry.ClearanceId);
-
-        if (qry.ReportId != null)
-            documents = documents.Where(d => d._spd_pdfreportid_value == qry.ReportId);
-
-        if (qry.LicenceId != null)
-            documents = documents.Where(d => d._spd_licenceid_value == qry.LicenceId);
-
-        if (qry.FileType != null)
-        {
-            DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(qry.FileType.ToString(), out Guid tagId);
-            documents = documents.Where(d => d._bcgov_tag1id_value == tagId || d._bcgov_tag2id_value == tagId || d._bcgov_tag3id_value == tagId);
-        }
-
-        var results = await documents.GetAllPagesAsync(ct);
+        var results = documents.ToList();
         IEnumerable<DocumentResp> resp = null;
         if (qry.MultiFileTypes != null)
         {
             List<Guid> tagIds = qry.MultiFileTypes.Select(f => DynamicsContextLookupHelpers.BcGovTagDictionary.GetValueOrDefault(f.ToString())).ToList();
-            List<bcgov_documenturl> result = results
-                .Where(d => d._bcgov_tag1id_value.HasValue && tagIds.Contains(d._bcgov_tag1id_value.Value)).ToList();
-            resp = _mapper.Map<IEnumerable<DocumentResp>>(result.OrderByDescending(a => a.createdon));
+            List<Bcgov_DocumentUrl> result = results
+                .Where(d => d.Bcgov_Tag1Id != null && tagIds.Contains(d.Bcgov_Tag1Id.Id)).ToList();
+            resp = _mapper.Map<IEnumerable<DocumentResp>>(result.OrderByDescending(a => a.CreatedOn));
         }
         else
         {
-            results = results.OrderByDescending(a => a.createdon);
+            results = results.OrderByDescending(a => a.CreatedOn).ToList();
             resp = _mapper.Map<IEnumerable<DocumentResp>>(results);
         }
         return qry.OnlyReturnLatestSet ? new DocumentListResp { Items = GetLatestSet(resp) } : new DocumentListResp { Items = resp };
+    }
+
+    private static IQueryable<Bcgov_DocumentUrl> DocumentCustomFilter(IQueryable<Bcgov_DocumentUrl> documents, DocumentQry qry) 
+    {
+        if (qry.ApplicantId != null)
+            documents = documents.Where(d => d.Bcgov_Customer != null && d.Bcgov_Customer.Id == qry.ApplicantId);
+
+        if (qry.AccountId != null)
+            documents = documents.Where(d => d.Bcgov_Customer != null && d.Bcgov_Customer.Id == qry.AccountId);
+
+        if (qry.ApplicationId != null)
+            documents = documents.Where(d => d.Spd_ApplicationId != null && d.Spd_ApplicationId.Id == qry.ApplicationId);
+
+        if (qry.CaseId != null)
+            documents = documents.Where(d => d.Bcgov_CaseId != null && d.Bcgov_CaseId.Id == qry.CaseId);
+
+        if (qry.ClearanceId != null)
+            documents = documents.Where(d => d.Spd_ClearanceId != null && d.Spd_ClearanceId.Id == qry.ClearanceId);
+
+        if (qry.ReportId != null)
+            documents = documents.Where(d => d.Spd_PdfReportId != null && d.Spd_PdfReportId.Id == qry.ReportId);
+
+        if (qry.LicenceId != null)
+            documents = documents.Where(d => d.Spd_LicenceId != null && d.Spd_LicenceId.Id == qry.LicenceId);
+
+        if (qry.FileType != null)
+        {
+            DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(qry.FileType.ToString(), out Guid tagId);
+            documents = documents.Where(d => (d.Bcgov_Tag1Id != null && d.Bcgov_Tag1Id.Id == tagId)
+                || (d.Bcgov_Tag2Id != null && d.Bcgov_Tag2Id.Id == tagId)
+                || (d.Bcgov_Tag3Id != null && d.Bcgov_Tag3Id.Id == tagId));
+        }
+        return documents;
     }
 
     public async Task<DocumentResp> ManageAsync(DocumentCmd cmd, CancellationToken ct)
@@ -104,12 +115,12 @@ internal class DocumentRepository : IDocumentRepository
 
     private async Task<DocumentResp> DocumentReactivateAsync(ReactivateDocumentCmd cmd, CancellationToken ct)
     {
-        bcgov_documenturl? documenturl = _context.bcgov_documenturls.Where(d => d.bcgov_documenturlid == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.FirstOrDefault(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId);
         if (documenturl == null) { return null; }
-        documenturl.statecode = DynamicsConstants.StateCode_Active;
-        documenturl.statuscode = DynamicsConstants.StatusCode_Active;
+        documenturl.StateCode = Bcgov_DocumentUrl_StateCode.Active;
+        documenturl.StatusCode = Bcgov_DocumentUrl_StatusCode.Active;
         _context.UpdateObject(documenturl);
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(documenturl);
     }
 
@@ -135,181 +146,162 @@ internal class DocumentRepository : IDocumentRepository
 
     private async Task<DocumentResp> DocumentCreateAsync(CreateDocumentCmd cmd, CancellationToken ct)
     {
-        bcgov_documenturl documenturl = _mapper.Map<bcgov_documenturl>(cmd.TempFile);
+        Bcgov_DocumentUrl documenturl = _mapper.Map<Bcgov_DocumentUrl>(cmd.TempFile);
         if (cmd.ApplicationId != null)
-            documenturl.bcgov_url = $"spd_application/{cmd.ApplicationId}";
+            documenturl.Bcgov_Url = $"spd_application/{cmd.ApplicationId}";
         else if (cmd.ApplicantId != null)
-            documenturl.bcgov_url = $"contact/{cmd.ApplicantId}";
+            documenturl.Bcgov_Url = $"contact/{cmd.ApplicantId}";
         else if (cmd.OrgRegistrationId != null)
-            documenturl.bcgov_url = $"spd_orgregistration/{cmd.OrgRegistrationId}";
+            documenturl.Bcgov_Url = $"spd_orgregistration/{cmd.OrgRegistrationId}";
 
         if (cmd.ExpiryDate != null && cmd.ExpiryDate < new DateOnly(1800, 1, 1))
             throw new ArgumentException("Invalid Document Expiry Date");
-        if (cmd.ExpiryDate != null) documenturl.spd_expirydate = SharedMappingFuncs.GetDateFromDateOnly(cmd.ExpiryDate);
-        documenturl.spd_documentid = cmd.DocumentIdNumber;
-        _context.AddTobcgov_documenturls(documenturl);
+        if (cmd.ExpiryDate != null) documenturl.Spd_ExpiryDate = new DateTime(cmd.ExpiryDate.Value.Year, cmd.ExpiryDate.Value.Month, cmd.ExpiryDate.Value.Day, 0, 0, 0, DateTimeKind.Utc);
+        documenturl.Spd_DocumentId = cmd.DocumentIdNumber;
+        _context.AddObject(documenturl);
         if (cmd.ApplicationId != null)
         {
-            spd_application? application = await _context.GetApplicationById((Guid)cmd.ApplicationId, ct);
+            Spd_Application? application = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == cmd.ApplicationId).FirstOrDefault();
             if (application == null)
                 throw new ArgumentException("invalid application id");
-            _context.SetLink(documenturl, nameof(documenturl.spd_ApplicationId), application);
+            documenturl.Spd_ApplicationId = application.ToEntityReference();
         }
         if (cmd.ApplicantId != null)
         {
-            contact? contact = await _context.GetContactById((Guid)cmd.ApplicantId, ct);
+            ContactEntity? contact = _context.ContactSet.Where(c => c.ContactId == cmd.ApplicantId).FirstOrDefault();
             if (contact == null)
                 throw new ArgumentException("invalid contact id");
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Customer_contact), contact);
+            documenturl.Bcgov_Customer = contact.ToEntityReference();
         }
         if (cmd.OrgRegistrationId != null)
         {
-            spd_orgregistration? registration = await _context.GetOrgRegistrationById((Guid)cmd.OrgRegistrationId, ct);
+            Spd_OrgRegistration? registration = _context.Spd_OrgRegistrationSet.Where(r => r.Spd_OrgRegistrationId == cmd.OrgRegistrationId).FirstOrDefault();
             if (registration == null)
                 throw new ArgumentException("invalid org registration id");
-            _context.SetLink(documenturl, nameof(documenturl.spd_OrgRegistrationId), registration);
+            documenturl.Spd_OrgRegistrationId = registration.ToEntityReference();
         }
         if (cmd.TaskId != null)
         {
-            task? task = await _context.GetTaskById((Guid)cmd.TaskId, ct);
+            TaskEntity? task = _context.TaskSet.Where(t => t.ActivityId == cmd.TaskId).FirstOrDefault();
             if (task == null)
                 throw new ArgumentException("invalid task id");
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_TaskId), task);
+            documenturl.Bcgov_TaskId = task.ToEntityReference();
         }
         if (cmd.DocumentType != null)
         {
-            var tag = _context.LookupTag(cmd.DocumentType.ToString());
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Tag1Id), tag);
+            Spd.Utilities.Dataverse.DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(cmd.DocumentType.ToString(), out Guid tagId);
+            var tag = _context.Bcgov_TagSet.Where(t => t.Bcgov_TagId == tagId).FirstOrDefault();
+            documenturl.Bcgov_Tag1Id = tag?.ToEntityReference();
         }
         if (cmd.DocumentType2 != null)
         {
-            var tag2 = _context.LookupTag(cmd.DocumentType2.ToString());
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Tag2Id), tag2);
+            DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(cmd.DocumentType2.ToString(), out Guid tagId2);
+            var tag2 = _context.Bcgov_TagSet.Where(t => t.Bcgov_TagId == tagId2).FirstOrDefault();
+            documenturl.Bcgov_Tag2Id = tag2?.ToEntityReference();
         }
         if (cmd.SubmittedByApplicantId != null)
         {
-            contact? contact = await _context.GetContactById((Guid)cmd.SubmittedByApplicantId, ct);
-            _context.SetLink(documenturl, nameof(documenturl.spd_SubmittedById), contact);
+            ContactEntity? contact = _context.ContactSet.Where(c => c.ContactId == cmd.SubmittedByApplicantId).FirstOrDefault();
+            documenturl.Spd_SubmittedById = contact?.ToEntityReference();
         }
         if (cmd.LicenceId != null)
         {
-            spd_licence? lic = await _context.spd_licences.Where(l => l.spd_licenceid == cmd.LicenceId).FirstOrDefaultAsync(ct);
-            _context.SetLink(documenturl, nameof(documenturl.spd_LicenceId), lic);
+            Spd_Licence? lic = _context.Spd_LicenceSet.Where(l => l.Spd_LicenceId == cmd.LicenceId).FirstOrDefault();
+            documenturl.Spd_LicenceId = lic?.ToEntityReference();
         }
         if (cmd.AccountId != null)
         {
-            account? account = await _context.accounts.Where(a => a.accountid == cmd.AccountId).FirstOrDefaultAsync(ct);
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Customer_account), account);
+            Account? account = _context.AccountSet.Where(a => a.AccountId == cmd.AccountId).FirstOrDefault();
+            documenturl.Bcgov_Customer = account?.ToEntityReference();
         }
 
-        await UploadFileAsync(cmd.TempFile, cmd.ApplicationId, cmd.ApplicantId, documenturl.bcgov_documenturlid, null, ct, cmd.ToTransientBucket, cmd.OrgRegistrationId);
-        await _context.SaveChangesAsync(ct);
-        documenturl._spd_applicationid_value = cmd.ApplicationId;
+        await UploadFileAsync(cmd.TempFile, cmd.ApplicationId, cmd.ApplicantId, documenturl.Bcgov_DocumentUrlId, null, ct, cmd.ToTransientBucket, cmd.OrgRegistrationId);
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(documenturl);
     }
 
     private async Task<DocumentResp> DocumentCopyAsync(CopyDocumentCmd cmd, CancellationToken ct)
     {
-        spd_application? application = await _context.GetApplicationById(cmd.DestApplicationId, ct);
+        Spd_Application? application = _context.Spd_ApplicationSet.Where(a => a.Spd_ApplicationId == cmd.DestApplicationId).FirstOrDefault();
         if (application == null)
             throw new ArgumentException("invalid application id");
 
-        bcgov_documenturl sourceDoc = _context.bcgov_documenturls.Where(d => d.bcgov_documenturlid == cmd.SourceDocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl sourceDoc = _context.Bcgov_DocumentUrlSet.Where(d => d.Bcgov_DocumentUrlId == cmd.SourceDocumentUrlId).FirstOrDefault();
         if (sourceDoc == null)
             throw new ArgumentException("cannot find the source documenturl for copying");
-        bcgov_documenturl destDoc = new();
-        destDoc.bcgov_documenturlid = Guid.NewGuid();
-        destDoc.bcgov_url = $"spd_application/{cmd.DestApplicationId}";
-        destDoc.bcgov_filename = sourceDoc.bcgov_filename;
-        destDoc.bcgov_filesize = sourceDoc.bcgov_filesize;
-        destDoc.bcgov_origincode = (int)BcGovOriginCode.Web;
-        destDoc.bcgov_receiveddate = sourceDoc.bcgov_receiveddate;
-        destDoc.bcgov_fileextension = sourceDoc.bcgov_fileextension;
-        destDoc.spd_expirydate = sourceDoc.spd_expirydate;
-        destDoc.spd_documentid = sourceDoc.spd_documentid;
-        _context.AddTobcgov_documenturls(destDoc);
-        _context.SetLink(destDoc, nameof(destDoc.spd_ApplicationId), application);
-        if (sourceDoc._bcgov_tag1id_value != null)
-        {
-            var tag1 = _context.bcgov_tags.Where(t => t.bcgov_tagid == sourceDoc._bcgov_tag1id_value).FirstOrDefault();
-            _context.SetLink(destDoc, nameof(destDoc.bcgov_Tag1Id), tag1);
-        }
-        if (sourceDoc._bcgov_tag2id_value != null)
-        {
-            var tag2 = _context.bcgov_tags.Where(t => t.bcgov_tagid == sourceDoc._bcgov_tag2id_value).FirstOrDefault();
-            _context.SetLink(destDoc, nameof(destDoc.bcgov_Tag2Id), tag2);
-        }
-        if (sourceDoc._bcgov_tag3id_value != null)
-        {
-            var tag3 = _context.bcgov_tags.Where(t => t.bcgov_tagid == sourceDoc._bcgov_tag3id_value).FirstOrDefault();
-            _context.SetLink(destDoc, nameof(destDoc.bcgov_Tag3Id), tag3);
-        }
+        Bcgov_DocumentUrl destDoc = new();
+        destDoc.Bcgov_DocumentUrlId = Guid.NewGuid();
+        destDoc.Bcgov_Url = $"spd_application/{cmd.DestApplicationId}";
+        destDoc.Bcgov_FileName = sourceDoc.Bcgov_FileName;
+        destDoc.Bcgov_FileSize = sourceDoc.Bcgov_FileSize;
+        destDoc.Bcgov_OriginCode = Bcgov_OriginCode.Web;
+        destDoc.Bcgov_ReceivedDate = sourceDoc.Bcgov_ReceivedDate;
+        destDoc.Bcgov_FileExtension = sourceDoc.Bcgov_FileExtension;
+        destDoc.Spd_ExpiryDate = sourceDoc.Spd_ExpiryDate;
+        destDoc.Spd_DocumentId = sourceDoc.Spd_DocumentId;
+        _context.AddObject(destDoc);
+        destDoc.Spd_ApplicationId = application.ToEntityReference();
+        destDoc.Bcgov_Tag1Id = sourceDoc.Bcgov_Tag1Id;
+        destDoc.Bcgov_Tag2Id = sourceDoc.Bcgov_Tag2Id;
+        destDoc.Bcgov_Tag3Id = sourceDoc.Bcgov_Tag3Id;
         if (cmd.SubmittedByApplicantId != null)
         {
-            contact? contact = await _context.GetContactById((Guid)cmd.SubmittedByApplicantId, ct);
-            _context.SetLink(destDoc, nameof(destDoc.spd_SubmittedById), contact);
-            _context.SetLink(destDoc, nameof(destDoc.bcgov_Customer_contact), contact);
+            ContactEntity? contact = _context.ContactSet.Where(c => c.ContactId == cmd.SubmittedByApplicantId).FirstOrDefault();
+            destDoc.Spd_SubmittedById = contact?.ToEntityReference();
+            destDoc.Bcgov_Customer = contact?.ToEntityReference();
         }
 
         await _fileStorageService.HandleCommand(new CopyFileCommand(
             SourceKey: cmd.SourceDocumentUrlId.ToString(),
-            SourceFolder: sourceDoc.bcgov_url,
-            DestKey: destDoc.bcgov_documenturlid.ToString(),
+            SourceFolder: sourceDoc.Bcgov_Url,
+            DestKey: destDoc.Bcgov_DocumentUrlId.ToString(),
             DestFolder: $"spd_application/{cmd.DestApplicationId}"
             ), ct);
 
-        await _context.SaveChangesAsync(ct);
-        destDoc._spd_applicationid_value = application.spd_applicationid;
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(destDoc);
     }
 
     private async Task<DocumentResp> DocumentRemoveAsync(RemoveDocumentCmd cmd, CancellationToken ct)
     {
-        bcgov_documenturl? documenturl = _context.bcgov_documenturls.Where(d => d.bcgov_documenturlid == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.Where(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId).FirstOrDefault();
         if (documenturl == null) { return null; }
-        documenturl.statecode = DynamicsConstants.StateCode_Inactive;
-        documenturl.statuscode = DynamicsConstants.StatusCode_Inactive;
-        await DeleteFileAsync((Guid)documenturl.bcgov_documenturlid, (Guid)documenturl._spd_applicationid_value, ct);
+        documenturl.StateCode = Bcgov_DocumentUrl_StateCode.Inactive;
+        documenturl.StatusCode = Bcgov_DocumentUrl_StatusCode.Inactive;
+        await DeleteFileAsync((Guid)documenturl.Bcgov_DocumentUrlId, documenturl.Spd_ApplicationId?.Id, ct);
         _context.UpdateObject(documenturl);
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(documenturl);
     }
 
     private async Task<DocumentResp> DocumentUpdateAsync(UpdateDocumentCmd cmd, CancellationToken ct)
     {
-        bcgov_documenturl? documenturl = _context.bcgov_documenturls
-            .Expand(d => d.bcgov_Tag1Id)
-            .Expand(d => d.bcgov_Tag2Id)
-            .Where(d => d.bcgov_documenturlid == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet
+            .Where(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId).FirstOrDefault();
         if (documenturl == null) { return null; }
         if (cmd.ExpiryDate != null && cmd.ExpiryDate < new DateOnly(1800, 1, 1))
             throw new ArgumentException("Invalid Document Expiry Date");
-        documenturl.spd_expirydate = cmd.ExpiryDate == null ? null :
-            new Microsoft.OData.Edm.Date(cmd.ExpiryDate.Value.Year, cmd.ExpiryDate.Value.Month, cmd.ExpiryDate.Value.Day);
-        documenturl.spd_documentid = cmd.DocumentIdNumber;
+        documenturl.Spd_ExpiryDate = cmd.ExpiryDate == null ? null :
+            new DateTime(cmd.ExpiryDate.Value.Year, cmd.ExpiryDate.Value.Month, cmd.ExpiryDate.Value.Day, 0, 0, 0, DateTimeKind.Utc);
+        documenturl.Spd_DocumentId = cmd.DocumentIdNumber;
         if (cmd.Tag1 != null)
         {
-            // Have to detach and save, then do update again because of "The version of the existing record doesn't match the RowVersion property provided."
-            _context.DetachLink(documenturl, nameof(documenturl.bcgov_Tag1Id), documenturl.bcgov_Tag1Id);
-            _context.UpdateObject(documenturl);
-            await _context.SaveChangesAsync(ct);
-            var tag1 = _context.LookupTag(cmd.Tag1.ToString());
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Tag1Id), tag1);
+            DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(cmd.Tag1.ToString(), out Guid tagId);
+            var tag1 = _context.Bcgov_TagSet.Where(t => t.Bcgov_TagId == tagId).FirstOrDefault();
+            documenturl.Bcgov_Tag1Id = tag1?.ToEntityReference();
         }
         if (cmd.Tag2 != null)
         {
-            _context.DetachLink(documenturl, nameof(documenturl.bcgov_Tag2Id), documenturl.bcgov_Tag2Id);
-            _context.UpdateObject(documenturl);
-            await _context.SaveChangesAsync(ct);
-            var tag2 = _context.LookupTag(cmd.Tag2.ToString());
-            _context.SetLink(documenturl, nameof(documenturl.bcgov_Tag2Id), tag2);
+            DynamicsContextLookupHelpers.BcGovTagDictionary.TryGetValue(cmd.Tag2.ToString(), out Guid tagId2);
+            var tag2 = _context.Bcgov_TagSet.Where(t => t.Bcgov_TagId == tagId2).FirstOrDefault();
+            documenturl.Bcgov_Tag2Id = tag2?.ToEntityReference();
         }
         _context.UpdateObject(documenturl);
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(documenturl);
     }
 
-    private async Task UploadFileAsync(SpdTempFile tempFile, Guid? applicationId, Guid? contactId, Guid? docUrlId, bcgov_tag? tag, CancellationToken ct, bool toTransientBucket = false, Guid? OrgRegistrationId = null)
+    private async SystemTask UploadFileAsync(SpdTempFile tempFile, Guid? applicationId, Guid? contactId, Guid? docUrlId, Bcgov_Tag? tag, CancellationToken ct, bool toTransientBucket = false, Guid? OrgRegistrationId = null)
     {
 
         if ((applicationId == null && contactId == null && OrgRegistrationId == null) || docUrlId == null) return;
@@ -324,7 +316,7 @@ internal class DocumentRepository : IDocumentRepository
         // single FileTag 
         FileTag fileTag = tag == null
             ? new FileTag { Tags = new List<Tag> { new("file-classification", "Unclassified") } }
-            : new FileTag { Tags = new List<Tag> { new("file-classification", "Unclassified"), new("file-tag", tag.bcgov_name) } };
+            : new FileTag { Tags = new List<Tag> { new("file-classification", "Unclassified"), new("file-tag", tag.Bcgov_Name) } };
 
         // pick storage service once
         IFileStorageService storageService = toTransientBucket
@@ -335,7 +327,7 @@ internal class DocumentRepository : IDocumentRepository
 
     }
 
-    private async Task UploadFileContentAsync(IFileStorageService storageService, Guid docUrlId, string folder, FileTag fileTag, SpdTempFile tempFile, CancellationToken ct)
+    private async SystemTask UploadFileContentAsync(IFileStorageService storageService, Guid docUrlId, string folder, FileTag fileTag, SpdTempFile tempFile, CancellationToken ct)
     {
         if (tempFile.TempFileKey != null)
         {
@@ -378,8 +370,9 @@ internal class DocumentRepository : IDocumentRepository
         }
     }
 
-    private async Task DeleteFileAsync(Guid docUrlId, Guid applicationId, CancellationToken ct)
+    private async SystemTask DeleteFileAsync(Guid docUrlId, Guid? applicationId, CancellationToken ct)
     {
+        if (applicationId == null) return;
         await _transientFileStorageService.HandleDeleteCommand(new StorageDeleteCommand(
             Key: docUrlId.ToString(),
             Folder: $"spd_application/{applicationId}"), ct);
@@ -387,12 +380,12 @@ internal class DocumentRepository : IDocumentRepository
 
     private async Task<DocumentResp> DocumentDeactivateAsync(DeactivateDocumentCmd cmd, CancellationToken ct)
     {
-        bcgov_documenturl? documenturl = _context.bcgov_documenturls.Where(d => d.bcgov_documenturlid == cmd.DocumentUrlId).FirstOrDefault();
+        Bcgov_DocumentUrl? documenturl = _context.Bcgov_DocumentUrlSet.FirstOrDefault(d => d.Bcgov_DocumentUrlId == cmd.DocumentUrlId);
         if (documenturl == null) { return null; }
-        documenturl.statecode = DynamicsConstants.StateCode_Inactive;
-        documenturl.statuscode = DynamicsConstants.StatusCode_Inactive;
+        documenturl.StateCode = Bcgov_DocumentUrl_StateCode.Inactive;
+        documenturl.StatusCode = Bcgov_DocumentUrl_StatusCode.Inactive;
         _context.UpdateObject(documenturl);
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
         return _mapper.Map<DocumentResp>(documenturl);
     }
 }

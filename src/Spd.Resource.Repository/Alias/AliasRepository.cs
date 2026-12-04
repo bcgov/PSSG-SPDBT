@@ -1,104 +1,113 @@
 ﻿using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
 using Microsoft.Extensions.Logging;
-using Spd.Utilities.Dynamics;
+using Spd.Utilities.Dataverse.EarlyBound;
+using Task = System.Threading.Tasks.Task;
 
 namespace Spd.Resource.Repository.Alias;
 internal class AliasRepository : IAliasRepository
 {
-    private readonly DynamicsContext _context;
+    private readonly Spd.Utilities.Dataverse.EarlyBound.DataverseContext _context;
     private readonly IMapper _mapper;
     private readonly ILogger<AliasRepository> _logger;
 
-    public AliasRepository(IDynamicsContextFactory ctx,
+    public AliasRepository(Spd.Utilities.Dataverse.EarlyBound.DataverseContext ctx,
         IMapper mapper,
         ILogger<AliasRepository> logger)
     {
-        _context = ctx.Create();
+        _context = ctx;
         _mapper = mapper;
         _logger = logger;
     }
 
     public async Task<Guid?> CreateAliasAsync(CreateAliasCommand cmd, CancellationToken ct)
     {
-        contact? contact = await _context.GetContactById(cmd.ContactId, ct);
-        spd_alias alias = _mapper.Map<spd_alias>(cmd.Alias);
+        Spd.Utilities.Dataverse.EarlyBound.Contact? contact = _context.ContactSet.FirstOrDefault(c => c.ContactId == cmd.ContactId);
+        if (contact == null)
+        {
+            _logger.LogError("Contact for alias creation was not found");
+            throw new ArgumentException("cannot find contact to be linked");
+        }
+
+        Spd_Alias alias = _mapper.Map<Spd_Alias>(cmd.Alias);
         CreateAlias(contact, alias);
-        await _context.SaveChangesAsync(ct);
-        return alias.spd_aliasid;
+        _context.SaveChanges();
+        return await Task.FromResult(alias.Spd_AliasId);
     }
 
     public async Task DeleteAliasAsync(List<Guid?> aliasIds, CancellationToken ct)
     {
         foreach (var aliasId in aliasIds)
         {
-            spd_alias? alias = _context.spd_aliases.Where(a =>
-                a.spd_aliasid == aliasId &&
-                a.statecode == DynamicsConstants.StateCode_Active &&
-                a.spd_source == (int)AliasSourceTypeOptionSet.UserEntered
-            ).FirstOrDefault();
+            Spd_Alias? alias = _context.Spd_AliasSet.FirstOrDefault(a =>
+                a.Spd_AliasId == aliasId &&
+                a.StateCode == Spd_Alias_StateCode.Active &&
+                a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
+            );
 
             if (alias == null)
             {
-                _logger.LogError($"Alias to be deleted was not found");
+                _logger.LogError("Alias to be deleted was not found");
                 throw new ArgumentException("cannot find alias to be deleted");
             }
 
-            alias.statecode = DynamicsConstants.StateCode_Inactive;
-            alias.statuscode = DynamicsConstants.StatusCode_Inactive;
+            alias.StateCode = Spd_Alias_StateCode.Inactive;
+            alias.StatusCode = Spd_Alias_StatusCode.Inactive;
             _context.UpdateObject(alias);
         }
 
-        await _context.SaveChangesAsync(ct);
+        _context.SaveChanges();
+        await Task.CompletedTask;
     }
 
     public async Task UpdateAliasAsync(UpdateAliasCommand cmd, CancellationToken ct)
     {
         foreach (AliasResp alias in cmd.Aliases)
         {
-            spd_alias? existingAlias = _context.spd_aliases.Where(a =>
-                a.spd_aliasid == alias.Id &&
-                a.statecode == DynamicsConstants.StateCode_Active &&
-                a.spd_source == (int)AliasSourceTypeOptionSet.UserEntered
-            ).FirstOrDefault();
+            Spd_Alias? existingAlias = _context.Spd_AliasSet.FirstOrDefault(a =>
+                a.Spd_AliasId == alias.Id &&
+                a.StateCode == Spd_Alias_StateCode.Active &&
+                a.Spd_Source == Spd_Alias_Spd_Source.UserEntered
+            );
 
             if (existingAlias == null)
             {
-                _logger.LogError($"Alias to be updated was not found");
+                _logger.LogError("Alias to be updated was not found");
                 throw new ArgumentException("cannot find alias to be updated");
             }
 
-            existingAlias.spd_firstname = alias.GivenName;
-            existingAlias.spd_surname = alias.Surname;
-            existingAlias.spd_middlename1 = alias.MiddleName1;
-            existingAlias.spd_middlename2 = alias.MiddleName2;
+            existingAlias.Spd_FirstName = alias.GivenName;
+            existingAlias.Spd_Surname = alias.Surname;
+            existingAlias.Spd_MiddleName1 = alias.MiddleName1;
+            existingAlias.Spd_MiddleName2 = alias.MiddleName2;
             _context.UpdateObject(existingAlias);
         }
-        await _context.SaveChangesAsync(ct);
+
+        _context.SaveChanges();
+        await Task.CompletedTask;
     }
 
-    private void CreateAlias(contact contact,
-        spd_alias alias)
+    private void CreateAlias(Spd.Utilities.Dataverse.EarlyBound.Contact contact,
+        Spd_Alias alias)
     {
         if (AliasExists(alias, contact) == null)
         {
-            _context.AddTospd_aliases(alias);
-            // associate alias to contact
-            _context.SetLink(alias, nameof(alias.spd_ContactId), contact);
+            alias.Spd_ContactId = contact.ToEntityReference();
+            _context.AddObject(alias);
         }
     }
 
-    private spd_alias? AliasExists(spd_alias newAlias, contact contact)
+    private Spd_Alias? AliasExists(Spd_Alias newAlias, Spd.Utilities.Dataverse.EarlyBound.Contact contact)
     {
-        var matchingAlias = _context.spd_aliases.Where(o =>
-           o.spd_firstname == newAlias.spd_firstname &&
-           o.spd_middlename1 == newAlias.spd_middlename1 &&
-           o.spd_middlename2 == newAlias.spd_middlename2 &&
-           o.spd_surname == newAlias.spd_surname &&
-           o.statecode != DynamicsConstants.StateCode_Inactive &&
-           o._spd_contactid_value == contact.contactid &&
-           o.spd_source == (int)AliasSourceTypeOptionSet.UserEntered
-       ).FirstOrDefault();
+        var matchingAlias = _context.Spd_AliasSet.FirstOrDefault(o =>
+           o.Spd_FirstName == newAlias.Spd_FirstName &&
+           o.Spd_MiddleName1 == newAlias.Spd_MiddleName1 &&
+           o.Spd_MiddleName2 == newAlias.Spd_MiddleName2 &&
+           o.Spd_Surname == newAlias.Spd_Surname &&
+           o.StateCode != Spd_Alias_StateCode.Inactive &&
+           o.Spd_ContactId != null && o.Spd_ContactId.Id == contact.ContactId &&
+           o.Spd_Source == Spd_Alias_Spd_Source.UserEntered
+       );
+
         return matchingAlias;
     }
 }

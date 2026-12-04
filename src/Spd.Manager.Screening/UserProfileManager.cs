@@ -126,7 +126,14 @@ namespace Spd.Manager.Screening
         public async Task<ApplicantProfileResponse> Handle(GetApplicantProfileQuery request, CancellationToken ct)
         {
             var result = await _idRepository.Query(new IdentityQry(request.BcscSub, null, IdentityProviderTypeEnum.BcServicesCard), ct);
-            return _mapper.Map<ApplicantProfileResponse>(result.Items.FirstOrDefault());
+            Identity? identity = result.Items.FirstOrDefault();
+            if (identity?.ContactId == null)
+                return _mapper.Map<ApplicantProfileResponse>(identity);
+
+            ContactResp contact = await _contactRepository.GetAsync(identity.ContactId.Value, ct);
+            ApplicantProfileResponse response = _mapper.Map<ApplicantProfileResponse>(contact);
+            response.Sub = identity.Sub ?? request.BcscSub;
+            return response;
         }
 
         public async Task<ApplicantProfileResponse> Handle(ManageApplicantProfileCommand cmd, CancellationToken ct)

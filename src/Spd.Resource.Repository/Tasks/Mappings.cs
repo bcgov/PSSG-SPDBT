@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
+using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Dynamics;
+using TaskEntity = Spd.Utilities.Dataverse.EarlyBound.Task;
 
 namespace Spd.Resource.Repository.Tasks;
 
@@ -8,24 +9,25 @@ internal class Mappings : Profile
 {
     public Mappings()
     {
-        _ = CreateMap<CreateTaskCmd, task>()
-         .ForMember(d => d.activityid, opt => opt.MapFrom(s => Guid.NewGuid()))
-         .ForMember(d => d.subject, opt => opt.MapFrom(s => s.Subject))
-         .ForMember(d => d.description, opt => opt.MapFrom(s => s.Description))
-         .ForMember(d => d.prioritycode, opt => opt.MapFrom(s => GetPriority(s.TaskPriorityEnum)))
-         .ForMember(d => d.scheduledend, opt => opt.MapFrom(s => s.DueDateTime));
+        _ = CreateMap<CreateTaskCmd, TaskEntity>()
+         .ForMember(d => d.ActivityId, opt => opt.MapFrom(s => Guid.NewGuid()))
+         .ForMember(d => d.Subject, opt => opt.MapFrom(s => s.Subject))
+         .ForMember(d => d.Description, opt => opt.MapFrom(s => s.Description))
+         .ForMember(d => d.PriorityCode, opt => opt.MapFrom(s => GetPriority(s.TaskPriorityEnum)))
+         .ForMember(d => d.ScheduledEnd, opt => opt.Ignore());
     }
 
-    internal static int? GetPriority(TaskPriorityEnum? code)
+    internal static Task_PriorityCode? GetPriority(TaskPriorityEnum? code)
     {
-        if (code == null) return (int)TaskPriorityOptionSet.Normal;
-        return (int)Enum.Parse<TaskPriorityOptionSet>(code.ToString());
+        if (code == null) return Task_PriorityCode.Normal;
+        TaskPriorityOptionSet optionSet = Enum.Parse<TaskPriorityOptionSet>(code.ToString());
+        return (Task_PriorityCode)(int)optionSet;
     }
 
-    internal static TaskPriorityEnum? GetTaskPriorityEnum(int? optionset)
+    internal static TaskPriorityEnum? GetTaskPriorityEnum(Task_PriorityCode? optionset)
     {
         if (optionset == null) return null;
-        return Enum.Parse<TaskPriorityEnum>(Enum.GetName(typeof(TaskPriorityOptionSet), optionset));
+        return Enum.Parse<TaskPriorityEnum>(optionset.ToString());
     }
 }
 

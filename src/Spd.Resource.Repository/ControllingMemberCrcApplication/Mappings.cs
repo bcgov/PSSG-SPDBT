@@ -1,171 +1,170 @@
 ﻿using AutoMapper;
-using Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM;
 using Spd.Resource.Repository.Alias;
+using Spd.Utilities.Dataverse.EarlyBound;
 using Spd.Utilities.Dynamics;
 using Spd.Utilities.Shared.Tools;
-
+using ContactDynamics = Spd.Utilities.Dataverse.EarlyBound.Contact;
 namespace Spd.Resource.Repository.ControllingMemberCrcApplication;
 internal class Mappings : Profile
 {
     public Mappings()
     {
-        _ = CreateMap<ControllingMemberCrcApplication, contact>()
-        .ForMember(d => d.firstname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
-        .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
-        .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
-        .ForMember(d => d.lastname, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
-        .ForMember(d => d.emailaddress1, opt => opt.MapFrom(s => s.EmailAddress))
-        .ForMember(d => d.spd_sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetGender(s.GenderCode)))
-        .ForMember(d => d.gendercode, opt => opt.Ignore())
-        .ForMember(d => d.birthdate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
-        .ForMember(d => d.telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
-        .ForMember(d => d.spd_bcdriverslicense, opt => opt.MapFrom(s => s.BcDriversLicenceNumber))
-        .ForMember(d => d.spd_birthplace, opt => opt.Ignore())
-        .ForMember(d => d.address2_line1, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.AddressLine1)))
-        .ForMember(d => d.address2_line2, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.AddressLine2)))
-        .ForMember(d => d.address2_city, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.City)))
-        .ForMember(d => d.address2_postalcode, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.PostalCode)))
-        .ForMember(d => d.address2_stateorprovince, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.Province)))
-        .ForMember(d => d.address2_country, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.Country)))
-        .ForMember(d => d.spd_selfdisclosure, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCriminalHistory)))
-        .ForMember(d => d.spd_selfdisclosuredetails, opt => opt.MapFrom(s => s.CriminalHistoryDetail))
-        .ForMember(d => d.spd_peaceofficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsPoliceOrPeaceOfficer)))
-        .ForMember(d => d.spd_peaceofficerstatus, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleOptionSet(s.PoliceOfficerRoleCode)))
-        .ForMember(d => d.spd_peaceofficerother, opt => opt.MapFrom(s => s.OtherOfficerRole))
-        .ForMember(d => d.spd_mentalhealthcondition, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC)))
+        _ = CreateMap<ControllingMemberCrcApplication, ContactDynamics>()
+        .ForMember(d => d.FirstName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.GivenName)))
+        .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName1)))
+        .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.MiddleName2)))
+        .ForMember(d => d.LastName, opt => opt.MapFrom(s => StringHelper.ToTitleCase(s.Surname)))
+        .ForMember(d => d.EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
+        .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetSpdSex(s.GenderCode)))
+        .ForMember(d => d.GenderCode, opt => opt.Ignore())
+        .ForMember(d => d.Birthdate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
+        .ForMember(d => d.Telephone1, opt => opt.MapFrom(s => s.PhoneNumber))
+        .ForMember(d => d.Spd_BcDriversLicense, opt => opt.MapFrom(s => s.BcDriversLicenceNumber))
+        .ForMember(d => d.Spd_Birthplace, opt => opt.Ignore())
+        .ForMember(d => d.Address2_Line1, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.AddressLine1)))
+        .ForMember(d => d.Address2_Line2, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.AddressLine2)))
+        .ForMember(d => d.Address2_City, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.City)))
+        .ForMember(d => d.Address2_PostalCode, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.PostalCode)))
+        .ForMember(d => d.Address2_StateOrProvince, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.Province)))
+        .ForMember(d => d.Address2_Country, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : StringHelper.SanitizeEmpty(s.ResidentialAddressData.Country)))
+        .ForMember(d => d.Spd_SelfDisclosure, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCriminalHistory) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasCriminalHistory)))
+        .ForMember(d => d.Spd_SelfDisclosureDetails, opt => opt.MapFrom(s => s.CriminalHistoryDetail))
+        .ForMember(d => d.Spd_PeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsPoliceOrPeaceOfficer) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.IsPoliceOrPeaceOfficer)))
+        .ForMember(d => d.Spd_PeaceOfficerStatus, opt => opt.MapFrom(s => SharedMappingFuncs.GetSpdPoliceRole(s.PoliceOfficerRoleCode)))
+        .ForMember(d => d.Spd_PeaceOfficerOther, opt => opt.MapFrom(s => s.OtherOfficerRole))
+        .ForMember(d => d.Spd_MentalHealthCondition, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC)))
         .ReverseMap()
-        .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateOnly(s.birthdate)))
-        .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetGenderEnum(s.spd_sex)))
+        .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateOnly(s.Birthdate)))
+        .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetGenderEnum((int?)s.Spd_Sex)))
         .ForMember(d => d.ResidentialAddressData, opt => opt.MapFrom(s => GetResidentialAddressData(s)))
-        .ForMember(d => d.HasCriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_selfdisclosure)))
-        .ForMember(d => d.IsPoliceOrPeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_peaceofficer)))
-        .ForMember(d => d.PoliceOfficerRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleEnum(s.spd_peaceofficerstatus)))
-        .ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_mentalhealthcondition)))
-        .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.firstname))
-        .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.spd_middlename1))
-        .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.spd_middlename2))
-        .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.lastname))
+        .ForMember(d => d.HasCriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_SelfDisclosure)))
+        .ForMember(d => d.IsPoliceOrPeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_PeaceOfficer)))
+        .ForMember(d => d.PoliceOfficerRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleEnum((int?)s.Spd_PeaceOfficerStatus)))
+        .ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_MentalHealthCondition)))
+        .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.FirstName))
+        .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.Spd_MiddleName1))
+        .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.Spd_MiddleName2))
+        .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.LastName))
         .ForMember(d => d.BcDriversLicenceNumber, opt => opt.Ignore());
-        _ = CreateMap<contact, ControllingMemberCrcApplicationResp>()
-        .IncludeBase<contact, ControllingMemberCrcApplication>();
+        _ = CreateMap<ContactDynamics, ControllingMemberCrcApplicationResp>()
+        .IncludeBase<ContactDynamics, ControllingMemberCrcApplication>();
 
-        _ = CreateMap<CreateControllingMemberCrcAppCmd, contact>()
-        .IncludeBase<ControllingMemberCrcApplication, contact>()
-        .ForMember(d => d.contactid, opt => opt.MapFrom(s => Guid.NewGuid()));
+        _ = CreateMap<CreateControllingMemberCrcAppCmd, ContactDynamics>()
+        .IncludeBase<ControllingMemberCrcApplication, ContactDynamics>()
+        .ForMember(d => d.ContactId, opt => opt.MapFrom(s => Guid.NewGuid()));
 
-        _ = CreateMap<ControllingMemberCrcApplication, spd_application>()
-         .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => Guid.NewGuid()))
-         .ForMember(d => d.spd_licenceapplicationtype, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationTypeOptionSet(s.ApplicationTypeCode)))
-         .ForMember(d => d.spd_firstname, opt => opt.MapFrom(s => s.GivenName))
-         .ForMember(d => d.spd_lastname, opt => opt.MapFrom(s => s.Surname))
-         .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => s.MiddleName1))
-         .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => s.MiddleName2))
-         .ForMember(d => d.spd_origin, opt => opt.MapFrom(s => (int?)SharedMappingFuncs.GetOptionset<ApplicationOriginTypeEnum, ApplicationOriginOptionSet>(s.ApplicationOriginTypeCode)))
-         .ForMember(d => d.spd_payer, opt => opt.MapFrom(s => (int)PayerPreferenceOptionSet.Organization))
-         .ForMember(d => d.spd_dateofbirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
-         .ForMember(d => d.spd_sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetGender(s.GenderCode)))
-         .ForMember(d => d.spd_criminalhistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCriminalHistory)))
-         .ForMember(d => d.spd_courtjudgementhistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCourtJudgement)))
-         .ForMember(d => d.spd_bcdriverslicense, opt => opt.MapFrom(s => s.BcDriversLicenceNumber))
-         .ForMember(d => d.spd_emailaddress1, opt => opt.MapFrom(s => s.EmailAddress))
-         .ForMember(d => d.spd_phonenumber, opt => opt.MapFrom(s => s.PhoneNumber))
-         .ForMember(d => d.spd_residentialaddress1, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.AddressLine1))
-         .ForMember(d => d.spd_residentialaddress2, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.AddressLine2))
-         .ForMember(d => d.spd_residentialcity, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.City))
-         .ForMember(d => d.spd_residentialcountry, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.Country))
-         .ForMember(d => d.spd_residentialprovince, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.Province))
-         .ForMember(d => d.spd_residentialpostalcode, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.PostalCode))
-         .ForMember(d => d.spd_peaceofficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsPoliceOrPeaceOfficer)))
-         .ForMember(d => d.spd_policebackgroundrole, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleOptionSet(s.PoliceOfficerRoleCode)))
-         .ForMember(d => d.spd_policebackgroundother, opt => opt.MapFrom(s => s.OtherOfficerRole))
-         .ForMember(d => d.spd_mentalhealthcondition, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC)))
-         .ForMember(d => d.spd_bankruptcyhistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasBankruptcyHistory)))
-         .ForMember(d => d.spd_bankruptcyhistorydetails, opt => opt.MapFrom(s => s.BankruptcyHistoryDetail))
-         .ForMember(d => d.spd_canadiancitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsCanadianCitizen)))
-         .ForMember(d => d.spd_haspreviousnames, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasPreviousName)))
-         .ForMember(d => d.spd_hasdriverslicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasBcDriversLicence)))
-         .ForMember(d => d.statecode, opt => opt.MapFrom(s => DynamicsConstants.StateCode_Active))
-         .ForMember(d => d.spd_submittedon, opt => opt.Ignore())
-         .ForMember(d => d.spd_licencefee, opt => opt.MapFrom(s => 0))
-         .ForMember(d => d.spd_declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
-         .ForMember(d => d.spd_declarationdate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDeclarationDate(s.AgreeToCompleteAndAccurate)))
-         .ForMember(d => d.spd_consent, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
-         .ForMember(d => d.spd_uploadeddocuments, opt => opt.MapFrom(s => SharedMappingFuncs.GetUploadedDocumentOptionSets(s.UploadedDocumentEnums)))
-         .ForMember(d => d.spd_criminalchargesconvictionsdetails, opt => opt.MapFrom(s => s.CriminalHistoryDetail))
-         .ForMember(d => d.spd_portalmodifiedon, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
-         .ForMember(d => d.spd_identityconfirmed, opt => opt.MapFrom(s => SharedMappingFuncs.GetIdentityConfirmed(s.ApplicationOriginTypeCode, s.ApplicationTypeCode)))
+        _ = CreateMap<ControllingMemberCrcApplication, Spd_Application>()
+         .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => Guid.NewGuid()))
+         .ForMember(d => d.Spd_LicenceApplicationType, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationType(s.ApplicationTypeCode)))
+         .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => s.GivenName))
+         .ForMember(d => d.Spd_LastName, opt => opt.MapFrom(s => s.Surname))
+         .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => s.MiddleName1))
+         .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => s.MiddleName2))
+         .ForMember(d => d.Spd_Origin, opt => opt.MapFrom(s => SharedMappingFuncs.GetOptionset<ApplicationOriginTypeEnum, Incident_CaseOriginCode>(s.ApplicationOriginTypeCode)))
+         .ForMember(d => d.Spd_Payer, opt => opt.MapFrom(s => Spd_PayerType.Organization))
+         .ForMember(d => d.Spd_DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateFromDateOnly(s.DateOfBirth)))
+         .ForMember(d => d.Spd_Sex, opt => opt.MapFrom(s => SharedMappingFuncs.GetSpdSex(s.GenderCode)))
+         .ForMember(d => d.Spd_CriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCriminalHistory) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasCriminalHistory)))
+         .ForMember(d => d.Spd_CourtJudgementHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasCourtJudgement) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasCourtJudgement)))
+         .ForMember(d => d.Spd_BcDriversLicense, opt => opt.MapFrom(s => s.BcDriversLicenceNumber))
+         .ForMember(d => d.Spd_EmailAddress1, opt => opt.MapFrom(s => s.EmailAddress))
+         .ForMember(d => d.Spd_PhoneNumber, opt => opt.MapFrom(s => s.PhoneNumber))
+         .ForMember(d => d.Spd_ResidentialAddress1, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.AddressLine1))
+         .ForMember(d => d.Spd_ResidentialAddress2, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.AddressLine2))
+         .ForMember(d => d.Spd_ResidentialCity, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.City))
+         .ForMember(d => d.Spd_ResidentialCountry, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.Country))
+         .ForMember(d => d.Spd_ResidentialProvince, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.Province))
+         .ForMember(d => d.Spd_ResidentialPostalCode, opt => opt.MapFrom(s => s.ResidentialAddressData == null ? null : s.ResidentialAddressData.PostalCode))
+         .ForMember(d => d.Spd_PoliceBackgroundRole, opt => opt.MapFrom(s => SharedMappingFuncs.GetSpdPoliceRole(s.PoliceOfficerRoleCode)))
+         .ForMember(d => d.Spd_PoliceBackgroundOther, opt => opt.MapFrom(s => s.OtherOfficerRole))
+         .ForMember(d => d.Spd_MentalHealthCondition, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.IsTreatedForMHC)))
+         .ForMember(d => d.Spd_BankruptcyHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasBankruptcyHistory) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasBankruptcyHistory)))
+         .ForMember(d => d.Spd_BankruptcyHistoryDetails, opt => opt.MapFrom(s => s.BankruptcyHistoryDetail))
+         .ForMember(d => d.Spd_CanadianCitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.IsCanadianCitizen) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.IsCanadianCitizen)))
+         .ForMember(d => d.Spd_HasPreviousNames, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasPreviousName) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasPreviousName)))
+         .ForMember(d => d.Spd_HasDriversLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetYesNo(s.HasBcDriversLicence) == null ? null : (Spd_YesNo?)SharedMappingFuncs.GetYesNo(s.HasBcDriversLicence)))
+         .ForMember(d => d.StateCode, opt => opt.MapFrom(s => Spd_Application_StateCode.Active))
+         .ForMember(d => d.Spd_SubmittedOn, opt => opt.Ignore())
+         .ForMember(d => d.Spd_LicenceFee, opt => opt.MapFrom(s => new Microsoft.Xrm.Sdk.Money(0)))
+         .ForMember(d => d.Spd_Declaration, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
+         .ForMember(d => d.Spd_DeclarationDate, opt => opt.MapFrom(s => SharedMappingFuncs.GetDeclarationDate(s.AgreeToCompleteAndAccurate)))
+         .ForMember(d => d.Spd_Consent, opt => opt.MapFrom(s => s.AgreeToCompleteAndAccurate))
+         .ForMember(d => d.Spd_UploadedDocuments, opt => opt.MapFrom(s => SharedMappingFuncs.GetUploadedDocumentOptionSets(s.UploadedDocumentEnums)))
+         .ForMember(d => d.Spd_CriminalChargesConvictionsDetails, opt => opt.MapFrom(s => s.CriminalHistoryDetail))
+         .ForMember(d => d.Spd_PortalModifiedOn, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
+         .ForMember(d => d.Spd_IdentityConfirmed, opt => opt.MapFrom(s => SharedMappingFuncs.GetIdentityConfirmed(s.ApplicationOriginTypeCode, s.ApplicationTypeCode)))
          .ReverseMap()
-         .ForMember(d => d.EmailAddress, opt => opt.MapFrom(s => s.spd_emailaddress1))
-         .ForMember(d => d.ApplicationOriginTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<ApplicationOriginOptionSet, ApplicationOriginTypeEnum>(s.spd_origin)))
-         .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateOnly(s.spd_dateofbirth)))
-         .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.spd_firstname))
-         .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.spd_lastname))
-         .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.spd_middlename1))
-         .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.spd_middlename2))
-         .ForMember(d => d.ServiceTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetServiceType(s._spd_servicetypeid_value)))
-         .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationTypeEnum(s.spd_licenceapplicationtype)))
-         .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetGenderEnum(s.spd_sex)))
-         .ForMember(d => d.HasCriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_criminalhistory)))
+         .ForMember(d => d.EmailAddress, opt => opt.MapFrom(s => s.Spd_EmailAddress1))
+         .ForMember(d => d.ApplicationOriginTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetEnum<Incident_CaseOriginCode, ApplicationOriginTypeEnum>((int?)s.Spd_Origin)))
+         .ForMember(d => d.DateOfBirth, opt => opt.MapFrom(s => SharedMappingFuncs.GetDateOnly(s.Spd_DateOfBirth)))
+         .ForMember(d => d.GivenName, opt => opt.MapFrom(s => s.Spd_FirstName))
+         .ForMember(d => d.Surname, opt => opt.MapFrom(s => s.Spd_LastName))
+         .ForMember(d => d.MiddleName1, opt => opt.MapFrom(s => s.Spd_MiddleName1))
+         .ForMember(d => d.MiddleName2, opt => opt.MapFrom(s => s.Spd_MiddleName2))
+         .ForMember(d => d.ServiceTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetServiceType(s.Spd_ServiceTypeId != null ? s.Spd_ServiceTypeId.Id : (Guid?)null)))
+         .ForMember(d => d.ApplicationTypeCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetLicenceApplicationTypeEnum((int?)s.Spd_LicenceApplicationType)))
+         .ForMember(d => d.GenderCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetGenderEnum((int?)s.Spd_Sex)))
+         .ForMember(d => d.HasCriminalHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_CriminalHistory)))
          .ForMember(d => d.ResidentialAddressData, opt => opt.MapFrom(s => GetResidentialAddressData(s)))
-         .ForMember(d => d.IsPoliceOrPeaceOfficer, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_peaceofficer)))
-         .ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_mentalhealthcondition)))
-         .ForMember(d => d.IsCanadianCitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_canadiancitizen)))
-         .ForMember(d => d.HasBcDriversLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_hasdriverslicence)))
-         .ForMember(d => d.HasPreviousName, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_haspreviousnames)))
-         .ForMember(d => d.PoliceOfficerRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleEnum(s.spd_policebackgroundrole)))
-         .ForMember(d => d.HasBankruptcyHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_bankruptcyhistory)))
-         .ForMember(d => d.HasCourtJudgement, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool(s.spd_courtjudgementhistory)))
-         .ForMember(d => d.UploadedDocumentEnums, opt => opt.MapFrom(s => SharedMappingFuncs.GetUploadedDocumentEnums(s.spd_uploadeddocuments)));
-        _ = CreateMap<CreateControllingMemberCrcAppCmd, spd_application>()
-          .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => Guid.NewGuid()))
-          .ForMember(d => d.spd_submittedon, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
-          .IncludeBase<ControllingMemberCrcApplication, spd_application>();
+         .ForMember(d => d.IsTreatedForMHC, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_MentalHealthCondition)))
+         .ForMember(d => d.IsCanadianCitizen, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_CanadianCitizen)))
+         .ForMember(d => d.HasBcDriversLicence, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasDriversLicence)))
+         .ForMember(d => d.HasPreviousName, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_HasPreviousNames)))
+         .ForMember(d => d.PoliceOfficerRoleCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetPoliceRoleEnum((int?)s.Spd_PoliceBackgroundRole)))
+         .ForMember(d => d.HasBankruptcyHistory, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_BankruptcyHistory)))
+         .ForMember(d => d.HasCourtJudgement, opt => opt.MapFrom(s => SharedMappingFuncs.GetBool((int?)s.Spd_CourtJudgementHistory)))
+         .ForMember(d => d.UploadedDocumentEnums, opt => opt.MapFrom(s => SharedMappingFuncs.GetUploadedDocumentEnums(s.Spd_UploadedDocuments.ToString())));
 
-        _ = CreateMap<spd_application, ControllingMemberCrcApplicationResp>()
-          .ForMember(d => d.ContactId, opt => opt.MapFrom(s => s.spd_ApplicantId_contact.contactid))
-          .ForMember(d => d.ControllingMemberAppId, opt => opt.MapFrom(s => s.spd_applicationid))
-          .ForMember(d => d.CaseNumber, opt => opt.MapFrom(s => s.spd_name))
-          .ForMember(d => d.OrganizationId, opt => opt.MapFrom(s => s._spd_organizationid_value))
-          .IncludeBase<spd_application, ControllingMemberCrcApplication>();
+        _ = CreateMap<CreateControllingMemberCrcAppCmd, Spd_Application>()
+          .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => Guid.NewGuid()))
+          .ForMember(d => d.Spd_SubmittedOn, opt => opt.MapFrom(s => DateTimeOffset.UtcNow))
+          .IncludeBase<ControllingMemberCrcApplication, Spd_Application>();
 
-        _ = CreateMap<SaveControllingMemberCrcAppCmd, spd_application>()
-            .ForMember(d => d.statuscode, opt => opt.MapFrom(s => SharedMappingFuncs.GetApplicationStatus(s.ApplicationStatusEnum)))
-            .ForMember(d => d.spd_applicationid, opt => opt.MapFrom(s => s.ControllingMemberAppId ?? Guid.NewGuid()))
-            .IncludeBase<ControllingMemberCrcApplication, spd_application>();
+        _ = CreateMap<Spd_Application, ControllingMemberCrcApplicationResp>()
+          .ForMember(d => d.ContactId, opt => opt.MapFrom(s => s.Spd_ApplicantId != null ? s.Spd_ApplicantId.Id : Guid.Empty))
+          .ForMember(d => d.ControllingMemberAppId, opt => opt.MapFrom(s => s.Spd_ApplicationId))
+          .ForMember(d => d.CaseNumber, opt => opt.MapFrom(s => s.Spd_Name))
+          .ForMember(d => d.OrganizationId, opt => opt.MapFrom(s => s.Spd_OrganizationId != null ? s.Spd_OrganizationId.Id : (Guid?)null))
+          .IncludeBase<Spd_Application, ControllingMemberCrcApplication>();
 
-        _ = CreateMap<SaveControllingMemberCrcAppCmd, contact>()
-            .ForMember(d => d.contactid, opt => opt.MapFrom(s => s.ContactId == Guid.Empty ? Guid.NewGuid() : s.ContactId))
-          .IncludeBase<ControllingMemberCrcApplication, contact>();
+        _ = CreateMap<SaveControllingMemberCrcAppCmd, Spd_Application>()
+            .ForMember(d => d.StatusCode, opt => opt.MapFrom(s => SharedMappingFuncs.GetOptionset<ApplicationStatusEnum, Spd_Application_StatusCode>(s.ApplicationStatusEnum)))
+            .ForMember(d => d.Spd_ApplicationId, opt => opt.MapFrom(s => s.ControllingMemberAppId ?? Guid.NewGuid()))
+            .IncludeBase<ControllingMemberCrcApplication, Spd_Application>();
 
-        _ = CreateMap<AliasResp, spd_alias>()
-          .ForMember(d => d.spd_firstname, opt => opt.MapFrom(s => s.GivenName))
-          .ForMember(d => d.spd_surname, opt => opt.MapFrom(s => s.Surname))
-          .ForMember(d => d.spd_middlename1, opt => opt.MapFrom(s => s.MiddleName1))
-          .ForMember(d => d.spd_middlename2, opt => opt.MapFrom(s => s.MiddleName2))
-          .ForMember(d => d.spd_source, opt => opt.MapFrom(s => AliasSourceTypeOptionSet.UserEntered))
+        _ = CreateMap<SaveControllingMemberCrcAppCmd, ContactDynamics>()
+            .ForMember(d => d.ContactId, opt => opt.MapFrom(s => s.ContactId == Guid.Empty ? Guid.NewGuid() : s.ContactId))
+          .IncludeBase<ControllingMemberCrcApplication, ContactDynamics>();
+
+        _ = CreateMap<AliasResp, Spd_Alias>()
+          .ForMember(d => d.Spd_FirstName, opt => opt.MapFrom(s => s.GivenName))
+          .ForMember(d => d.Spd_Surname, opt => opt.MapFrom(s => s.Surname))
+          .ForMember(d => d.Spd_MiddleName1, opt => opt.MapFrom(s => s.MiddleName1))
+          .ForMember(d => d.Spd_MiddleName2, opt => opt.MapFrom(s => s.MiddleName2))
+          .ForMember(d => d.Spd_Source, opt => opt.MapFrom(s => Spd_Alias_Spd_Source.UserEntered))
           .ReverseMap();
 
     }
-    private static ResidentialAddr? GetResidentialAddressData(contact c)
+    private static ResidentialAddr? GetResidentialAddressData(ContactDynamics c)
     {
         ResidentialAddr address = new();
-        address.AddressLine1 = c.address2_line1;
-        address.AddressLine2 = c.address2_line2;
-        address.City = c.address2_city;
-        address.Province = c.address2_stateorprovince;
-        address.Country = c.address2_country;
-        address.PostalCode = c.address2_postalcode;
+        address.AddressLine1 = c.Address2_Line1;
+        address.AddressLine2 = c.Address2_Line2;
+        address.City = c.Address2_City;
+        address.Province = c.Address2_StateOrProvince;
+        address.Country = c.Address2_Country;
+        address.PostalCode = c.Address2_PostalCode;
         return address;
     }
-    private static ResidentialAddr? GetResidentialAddressData(spd_application app)
+    private static ResidentialAddr? GetResidentialAddressData(Spd_Application app)
     {
         ResidentialAddr address = new();
-        address.AddressLine1 = app.spd_residentialaddress1;
-        address.AddressLine2 = app.spd_residentialaddress2;
-        address.City = app.spd_residentialcity;
-        address.Province = app.spd_residentialprovince;
-        address.Country = app.spd_residentialcountry;
-        address.PostalCode = app.spd_residentialpostalcode;
+        address.AddressLine1 = app.Spd_ResidentialAddress1;
+        address.AddressLine2 = app.Spd_ResidentialAddress2;
+        address.City = app.Spd_ResidentialCity;
+        address.Province = app.Spd_ResidentialProvince;
+        address.Country = app.Spd_ResidentialCountry;
+        address.PostalCode = app.Spd_ResidentialPostalCode;
         return address;
     }
 }

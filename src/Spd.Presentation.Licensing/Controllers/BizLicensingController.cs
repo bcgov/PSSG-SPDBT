@@ -45,8 +45,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="licenceAppId"></param>
         /// <returns></returns>
         [Route("api/business-licence-application/{licenceAppId}")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
-        [HttpGet]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]        [HttpGet]
         public async Task<BizLicAppResponse> GetBizLicenceApplication([FromRoute][Required] Guid licenceAppId, CancellationToken ct)
         {
             BizLicAppResponse response = await _mediator.Send(new GetBizLicAppQuery(licenceAppId));
@@ -59,7 +58,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="applicantId"></param>
         /// <returns></returns>
         [Route("api/business/{bizId}/app-latest")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpGet]
         public async Task<BizLicAppResponse> GetLatestBizLicenceApplication([FromRoute][Required] Guid bizId)
         {
@@ -72,7 +71,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="bizUpsertRequest"></param>
         /// <returns></returns>
         [Route("api/business-licence-application")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpPost]
         public async Task<BizLicAppCommandResponse> SaveBusinessLicenceApplication([FromBody][Required] BizLicAppUpsertRequest bizUpsertRequest, CancellationToken ct)
         {
@@ -92,7 +91,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="ct"></param>
         /// <returns></returns>
         [Route("api/business-licence-application/change")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpPost]
         public async Task<BizLicAppCommandResponse?> ChangeOnBizLicApp(BizLicAppSubmitRequest request, CancellationToken ct)
         {
@@ -138,7 +137,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="bizUpsertRequest"></param>
         /// <returns></returns>
         [Route("api/business-licence-application/submit")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpPost]
         public async Task<BizLicAppCommandResponse> SubmitBusinessLicenceApplication([FromBody][Required] BizLicAppUpsertRequest bizUpsertRequest, CancellationToken ct)
         {
@@ -160,7 +159,7 @@ namespace Spd.Presentation.Licensing.Controllers
         /// <param name="documentId"></param>
         /// <returns></returns>
         [Route("api/business-licence-application/brand-image/{documentId}")]
-        [Authorize(Policy = "OnlyBceid", Roles = "PrimaryBusinessManager,BusinessManager")]
+       [Authorize(Policy = "OnlyBCeID", Roles = "PrimaryBusinessManager,BusinessManager")]
         [HttpGet]
         public async Task<FileStreamResult> GetBrandImage([FromRoute][Required] Guid documentId, CancellationToken ct)
         {
