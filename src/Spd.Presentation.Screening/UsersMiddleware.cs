@@ -60,7 +60,7 @@ namespace Spd.Presentation.Screening
                 }
                 else
                 {
-                    await ReturnUnauthorized(context, "missing organization in the header.");
+                    await ReturnError(context, HttpStatusCode.BadRequest, "missing organization in the header.");
                 }
             }
             else if (context.User.GetIdentityProvider() == IPrincipalExtensions.IDIR_IDENTITY_PROVIDER)
@@ -127,10 +127,10 @@ namespace Spd.Presentation.Screening
             return false;
         }
 
-        private async Task ReturnUnauthorized(HttpContext context, string msg)
+        private static async Task ReturnError(HttpContext context, HttpStatusCode statusCode, string msg)
         {
             context.Response.Clear();
-            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            context.Response.StatusCode = (int)statusCode;
             context.Response.ContentType = "text/plain";
             await context.Response.WriteAsync(msg);
         }
@@ -150,31 +150,51 @@ namespace Spd.Presentation.Screening
             return true;
         }
 
+        private static UserInfo? FindUserInfo(OrgUserProfileResponse? profile, Guid? userGuid, Guid orgId) =>
+            profile?.UserInfos?.FirstOrDefault(ui => ui.UserGuid == userGuid && ui.OrgId == orgId);
+
         private async Task<bool> ProcessBceidUser(string orgIdStr, HttpContext context, IMediator mediator)
         {
             if (!Guid.TryParse(orgIdStr, out Guid orgId))
             {
-                await ReturnUnauthorized(context, "organization is not a valid guid");
+                await ReturnError(context, HttpStatusCode.BadRequest, "organization is not a valid guid");
                 return false;
             }
 
             var userIdInfo = context.User.GetBceidUserIdentityInfo();
 
             //validate if the orgId in httpHeader is belong to this user and add the user role to claims.
-            var userProfile = await cache.GetAsync($"{OrgUserCacheKeyPrefix}{userIdInfo.UserGuid}",
-                async ct => await mediator.Send(new GetCurrentUserProfileQuery(mapper.Map<PortalUserIdentity>(userIdInfo)), ct),
-                TimeSpan.FromMinutes(30),
-                context.RequestAborted);
-
-            if (userProfile?.UserInfos == null)
+            var cacheKey = $"{OrgUserCacheKeyPrefix}{userIdInfo.UserGuid}";
+            bool builtFresh = false;
+            Func<CancellationToken, ValueTask<OrgUserProfileResponse>> buildProfile = async ct =>
             {
-                await ReturnUnauthorized(context, "invalid user");
-                return false;
+                builtFresh = true;
+                return await mediator.Send(new GetCurrentUserProfileQuery(mapper.Map<PortalUserIdentity>(userIdInfo)), ct);
+            };
+
+            var userProfile = await cache.GetAsync(cacheKey, buildProfile, TimeSpan.FromMinutes(30), context.RequestAborted);
+            UserInfo? ui = FindUserInfo(userProfile, userIdInfo.UserGuid, orgId);
+
+            if (ui == null && !builtFresh)
+            {
+                //the cached profile may be out of date: drop it and rebuild once from the source before rejecting.
+                logger.LogInformation(
+                    "No match for org {OrgId} in the cached user profile ({Count} entries). Cache entry removed, fetching the profile from Dynamics.",
+                    orgId, userProfile?.UserInfos?.Count() ?? 0);
+                await cache.RemoveAsync(cacheKey, context.RequestAborted);
+                userProfile = await cache.GetAsync(cacheKey, buildProfile, TimeSpan.FromMinutes(30), context.RequestAborted);
+                ui = FindUserInfo(userProfile, userIdInfo.UserGuid, orgId);
             }
-            UserInfo? ui = userProfile.UserInfos.FirstOrDefault(ui => ui.UserGuid == userIdInfo.UserGuid && ui.OrgId == orgId);
+
             if (ui == null)
             {
-                await ReturnUnauthorized(context, "invalid user or organization");
+                //never keep a profile that failed the match, so a transient bad result cannot lock the user out.
+                await cache.RemoveAsync(cacheKey, context.RequestAborted);
+                logger.LogWarning(
+                    "No match for org {OrgId} in the cache or in Dynamics, access denied. Profile entries: {Entries}",
+                    orgId,
+                    userProfile?.UserInfos?.Select(u => new { u.OrgId, u.UserInfoMsgType, HasUser = u.UserGuid == userIdInfo.UserGuid }));
+                await ReturnError(context, HttpStatusCode.Forbidden, userProfile?.UserInfos == null ? "invalid user" : "invalid user or organization");
                 return false;
             }
             //add ui to claims
