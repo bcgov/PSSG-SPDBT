@@ -2,6 +2,7 @@ using Spd.Utilities.Dataverse;
 using Spd.Utilities.Dataverse.EarlyBound;
 
 namespace Spd.Resource.Repository.Application;
+
 internal partial class ApplicationRepository : IApplicationRepository
 {
     public async Task<ApplicationStatisticsResp> QueryApplicationStatisticsAsync(ApplicationStatisticsQry query, CancellationToken ct)
@@ -10,12 +11,12 @@ internal partial class ApplicationRepository : IApplicationRepository
         {
             var organization = await _context.GetOrgById((Guid)query.OrganizationId, ct);
             if (organization == null) return new ApplicationStatisticsResp();
-            var organizationStatistics = (Spd_GetPSSOOrganizationStatisticsResponse)await _organizationService.ExecuteAsync(
-                new Spd_GetPSSOOrganizationStatisticsRequest
+            var organizationStatistics = (Spd_GetOrganizationStatisticsResponse)await _organizationService.ExecuteAsync(
+                new Spd_GetOrganizationStatisticsRequest
                 {
                     Target = organization.ToEntityReference()
                 },
-                ct);            
+                ct);
             var statisticsDictionary = new Dictionary<ApplicationPortalStatisticsCd, int>();
             if (organizationStatistics.AwaitingApplicant != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.AwaitingApplicant, organizationStatistics.AwaitingApplicant);
             if (organizationStatistics.AwaitingPayment != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.AwaitingPayment, organizationStatistics.AwaitingPayment);
@@ -28,9 +29,8 @@ internal partial class ApplicationRepository : IApplicationRepository
             if (organizationStatistics.RiskFound != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.RiskFound, organizationStatistics.RiskFound);
             if (organizationStatistics.Underassessment != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.UnderAssessment, organizationStatistics.Underassessment);
             if (organizationStatistics.VerifyIdentity != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.VerifyIdentity, organizationStatistics.VerifyIdentity);
-            // To do fix mapping
-            //if (organizationStatistics.ClearedLastSevenDays != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.ClearedLastSevenDays, organizationStatistics.ClearedLastSevenDays);
-            //if (organizationStatistics.NotClearedLastSevenDays != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.NotClearedLastSevenDays, organizationStatistics.NotClearedLastSevenDays);
+            if (organizationStatistics.ClearedLastSevenDays != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.ClearedLastSevenDays, organizationStatistics.ClearedLastSevenDays);
+            if (organizationStatistics.NotClearedLastSevenDays != null) statisticsDictionary.Add(ApplicationPortalStatisticsCd.NotClearedLastSevenDays, organizationStatistics.NotClearedLastSevenDays);
 
             return new ApplicationStatisticsResp { Statistics = statisticsDictionary };
         }
