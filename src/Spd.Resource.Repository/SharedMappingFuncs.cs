@@ -8,6 +8,7 @@ using ODataApplication = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.spd_appli
 using ODataContact = Microsoft.Dynamics.CRM.Microsoft.Dynamics.CRM.contact;
 
 namespace Spd.Resource.Repository;
+
 internal static class SharedMappingFuncs
 {
     internal static int? GetYesNo(bool? value)
@@ -388,6 +389,59 @@ internal static class SharedMappingFuncs
         if (reasons.Any(s => s == str)) return true;
 
         return false;
+    }
+
+    // Typed multi-select option set helpers for Dataverse early-bound Spd_Application.
+    internal static IEnumerable<Spd_RequestDogsPurpose>? GetDogReasons(bool? isDetectionDrugs, bool? isProtection, bool? isDetectionExplosives)
+    {
+        List<Spd_RequestDogsPurpose> reasons = new();
+        if (isDetectionDrugs == true)
+            reasons.Add(Spd_RequestDogsPurpose.DetectionDrugs);
+        if (isDetectionExplosives == true)
+            reasons.Add(Spd_RequestDogsPurpose.DetectionExplosives);
+        if (isProtection == true)
+            reasons.Add(Spd_RequestDogsPurpose.Protection);
+        return reasons.Count == 0 ? null : reasons;
+    }
+
+    internal static bool? GetDogReasonFlag(IEnumerable<Spd_RequestDogsPurpose>? reasons, Spd_RequestDogsPurpose type)
+    {
+        if (reasons == null) return null;
+        return reasons.Contains(type);
+    }
+
+    internal static IEnumerable<Spd_PermitPurpose>? GetPermitPurposes(IEnumerable<PermitPurposeEnum>? permitPurposes)
+    {
+        if (permitPurposes == null) return null;
+        var result = permitPurposes
+            .Select(p => (Spd_PermitPurpose)(int)Enum.Parse<PermitPurposeOptionSet>(p.ToString()))
+            .ToList();
+        return result.Count == 0 ? null : result;
+    }
+
+    internal static IEnumerable<PermitPurposeEnum>? GetPermitPurposeEnums(IEnumerable<Spd_PermitPurpose>? permitPurposes)
+    {
+        if (permitPurposes == null) return null;
+        return permitPurposes
+            .Select(p => Enum.Parse<PermitPurposeEnum>(Enum.GetName(typeof(PermitPurposeOptionSet), (int)p)!))
+            .ToList();
+    }
+
+    internal static IEnumerable<Spd_UploadedDocuments>? GetUploadedDocuments(IEnumerable<UploadedDocumentEnum>? uploadDocs)
+    {
+        if (uploadDocs == null) return null;
+        var result = uploadDocs
+            .Select(p => (Spd_UploadedDocuments)(int)Enum.Parse<UploadedDocumentOptionSet>(p.ToString()))
+            .ToList();
+        return result.Count == 0 ? null : result;
+    }
+
+    internal static IEnumerable<UploadedDocumentEnum>? GetUploadedDocumentEnums(IEnumerable<Spd_UploadedDocuments>? uploadDocs)
+    {
+        if (uploadDocs == null) return null;
+        return uploadDocs
+            .Select(p => Enum.Parse<UploadedDocumentEnum>(Enum.GetName(typeof(UploadedDocumentOptionSet), (int)p)!))
+            .ToList();
     }
 
     internal static string? GetWeightStr(int? weight, WeightUnitEnum? unit)
