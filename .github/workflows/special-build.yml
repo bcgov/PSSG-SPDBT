@@ -1,0 +1,77 @@
+# ======================================================================================
+#  Description:
+#  Manually builds and publishes ALL system components (Licensing Portal, Screening
+#  Portal, GDSD Portal, Dynamics Helper) from a specified git commit.
+#  Images are tagged with the 7-character short SHA and the full commit SHA.
+# ======================================================================================
+
+name: special-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Git commit (full or short SHA) to build"
+        required: true
+        type: string
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      full_sha: ${{ steps.resolve.outputs.full_sha }}
+      short_sha: ${{ steps.resolve.outputs.short_sha }}
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate commit
+        id: resolve
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [[ ! "$COMMIT" =~ ^[a-fA-F0-9]{7,40}$ ]]; then
+            echo "::error::Commit must be 7-40 hexadecimal characters. Received: '$COMMIT'"
+            exit 1
+          fi
+          FULL_SHA=$(git rev-parse --verify "${COMMIT}^{commit}") || {
+            echo "::error::Commit '$COMMIT' not found in repository"
+            exit 1
+          }
+          echo "full_sha=$FULL_SHA" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${FULL_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: licensing-portal
+            file: src/licensing-portal.dockerfile
+          - name: screening-portal
+            file: src/screening-portal.dockerfile
+          - name: gdsd-portal
+            file: src/gdsd-portal.dockerfile
+          - name: dynamics-helper
+            file: src/dynamics.dockerfile
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+      security-events: write
+    uses: ./.github/workflows/build-template-openshift.yml
+    with:
+      EVENT_NAME: ${{ github.event_name }}
+      IMAGE_CONTEXT: src
+      IMAGE_FILE: ${{ matrix.file }}
+      IMAGE_NAME: bcgov/pssg-spdbt/${{ matrix.name }}
+      REGISTRY: ghcr.io
+      BRANCH: ${{ needs.prepare.outputs.full_sha }}
+      COMMIT_SHA: ${{ needs.prepare.outputs.short_sha }}
+    secrets:
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
