@@ -9,7 +9,13 @@ namespace Spd.Resource.Repository.Org
         public Mappings()
         {
             _ = CreateMap<Org, Account>()
-            .ForMember(d => d.AccountId, opt => opt.MapFrom(s => s.Id))
+            .ForMember(d => d.Id, opt => opt.Ignore())
+            .ForMember(d => d.AccountId, opt =>
+            {
+                // Only map key for new destination objects; skip for updates to existing Dataverse entities.
+                opt.PreCondition((src, dest) => dest == null);
+                opt.MapFrom(s => s.Id);
+            })
             .ForMember(d => d.Address1_City, opt => opt.MapFrom(s => s.AddressCity))
             .ForMember(d => d.Address1_Country, opt => opt.MapFrom(s => s.AddressCountry))
             .ForMember(d => d.Address1_PostalCode, opt => opt.MapFrom(s => s.AddressPostalCode))
