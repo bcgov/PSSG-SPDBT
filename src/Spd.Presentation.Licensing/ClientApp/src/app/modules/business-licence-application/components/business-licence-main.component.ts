@@ -136,7 +136,7 @@ import { Observable, forkJoin, switchMap, take, tap } from 'rxjs';
 
 						<app-form-licence-list-expired [expiredLicences]="expiredLicencesList"></app-form-licence-list-expired>
 
-						@if (isSecurityBusinessMergeEnabled) {
+						@if (isSecurityBusinessMergeEnabled && !isSecurityBusinessLicenceHolder) {
 							<div class="mt-4">
 								<app-alert type="info" icon="info">
 									Do you have a security business licence that isn’t displayed here?
@@ -177,6 +177,7 @@ export class BusinessLicenceMainComponent implements OnInit {
 	isSoleProprietor = false;
 	isSoleProprietorAppSimultaneousFlow = false;
 	isSecurityBusinessMergeEnabled = false;
+	isSecurityBusinessLicenceHolder = false;
 
 	serviceTypeCodes = ServiceTypeCode;
 
@@ -437,6 +438,11 @@ export class BusinessLicenceMainComponent implements OnInit {
 
 						this.isSoleProprietorAppSimultaneousFlow =
 							businessApplicationsList.length > 0 ? (businessApplicationsList[0].isSimultaneousFlow ?? false) : false;
+
+						// The link licence option is hidden if the business already holds a Security Business Licence (any status)
+						this.isSecurityBusinessLicenceHolder = businessLicencesList.some(
+							(item: MainLicenceResponse) => item.serviceTypeCode === ServiceTypeCode.SecurityBusinessLicence
+						);
 
 						// User Licences/Permits
 						const activeBusinessLicencesList = businessLicencesList.filter((item: MainLicenceResponse) =>
