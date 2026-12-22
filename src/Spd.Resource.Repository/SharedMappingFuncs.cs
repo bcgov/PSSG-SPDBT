@@ -354,10 +354,30 @@ internal static class SharedMappingFuncs
 
     internal static ContactRoleCode? GetContactRoleCode(IEnumerable<Spd_Role> spdRoles)
     {
-        Spd_Role? role = spdRoles?.FirstOrDefault();
-        if (role == null) return null;
-        return Enum.Parse<ContactRoleCode>(
-           global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.RoleGuidDictionary.FirstOrDefault(x => x.Value == role.Spd_RoleId).Key);
+        if (spdRoles == null) return null;
+        var roleIds = spdRoles
+            .Select(r => r.Spd_RoleId)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .ToHashSet();
+
+        ContactRoleCode[] priorityOrder =
+        {
+            ContactRoleCode.BusinessManager,
+            ContactRoleCode.PrimaryBusinessManager,
+            ContactRoleCode.Primary,
+            ContactRoleCode.Contact,
+        };
+
+        foreach (var roleCode in priorityOrder)
+        {
+            if (global::Spd.Utilities.Dynamics.DynamicsContextLookupHelpers.RoleGuidDictionary.TryGetValue(roleCode.ToString(), out Guid roleId)
+                && roleIds.Contains(roleId))
+            {
+                return roleCode;
+            }
+        }
+        return null;
     }
     internal static bool GetIdentityConfirmed(ApplicationOriginTypeEnum? origin, ApplicationTypeEnum type)
     {

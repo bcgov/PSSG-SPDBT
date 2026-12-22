@@ -135,8 +135,12 @@ internal class PortalUserRepository : IPortalUserRepository
             users = users.Where(d => d.Spd_ServiceCategory == null || d.Spd_ServiceCategory == Spd_ServiceCategory.Screening);
         else
         {
-            users = users.Where(d => d.Spd_ServiceCategory == Spd_ServiceCategory.Licensing);}
-
+            users = users.Where(d => d.Spd_ServiceCategory == Spd_ServiceCategory.Licensing);
+        }
+        foreach (var user in users)
+        {
+            _context.LoadProperty(user, nameof(user.Spd_Spd_Role_Spd_PortalUser));
+        }
         if (qry.ContactRoleCode != null && qry.ContactRoleCode.Any())
         {
             IEnumerable<string> roleNames = qry.ContactRoleCode.Select(c => c.ToString());
@@ -322,6 +326,7 @@ internal class PortalUserRepository : IPortalUserRepository
     private async Task<PortalUserResp> GetUserAsync(Guid userId, CancellationToken ct)
     {
         var user = await GetUserById(userId, ct);
+        _context.LoadProperty(user, nameof(user.Spd_Spd_Role_Spd_PortalUser));
         var response = _mapper.Map<PortalUserResp>(user);
         return response;
     }
